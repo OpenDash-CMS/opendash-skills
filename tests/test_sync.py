@@ -20,6 +20,25 @@ writer = load("validate-candidate")
 SHA = "a"*40
 
 
+class BuilderQueries(unittest.TestCase):
+    def test_term_directory_and_list_sources(self):
+        blocks = json.loads((ROOT/sync.CAT).read_text(encoding="utf-8"))["blocks"]
+
+        def fields(block):
+            return {item["key"]: item for item in blocks[block]["schema"]["fields"]}
+
+        terms = fields("core/term-list")
+        self.assertTrue({"taxonomy_key", "show_count", "parent_only", "hide_empty", "empty_state"} <= terms.keys())
+        self.assertEqual(terms["include_ids"]["max_items"], 24)
+        self.assertEqual(terms["include_ids"]["type"], "term_ref")
+        self.assertEqual(terms["limit"]["max"], 48)
+        source = fields("core/list")["term_source"]
+        self.assertEqual(source["default"], "explicit")
+        self.assertEqual({item["value"] for item in source["options"]},
+                         {"explicit", "current_term", "entry_terms"})
+        self.assertNotIn("term_source", fields("core/product-categories"))
+
+
 class Sync(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

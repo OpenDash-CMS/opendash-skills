@@ -109,3 +109,12 @@
    - `<plugin_id>` must satisfy `validate_package_id` (`3..=64` lowercase `[a-z0-9-]`, not `core`/`legacy`), `<rel>` must be a safe lowercase relative `.html` path (no `<!-- od:layout -->`), and `templates/plugins/` files are excluded from the custom `blocks/<slug>/` loader.
    - Inside `templates/plugins/*.html`, `{% extends %}`/`{% include %}` references to `layouts/`, `partials/`, `macros/`, or `__part/` must resolve to files in the active theme, while plugin-local base templates fall back cleanly to the plugin's own template directory.
    - Built-in OpenDash Commerce routes ship responsive, interactive Core views out of the box (styled with global `/assets/opendash-commerce.{css,js}` + `--od-*` theme tokens); themes may optionally override `templates/commerce/<view>.html` for any of the **9 exact slugs**: `shop.html`, `taxonomy-product.html`, `cart.html`, `checkout.html`, `order-received.html`, `order-lookup.html`, `account.html`, `account-orders.html`, and `download-claim.html`. Unless full-document `<!doctype html>`, Commerce fragments automatically wrap into `page.html`/`index.html` `main` layout; never put `<!-- od:layout -->` in overrides, and preserve `data-od-*` interactive hooks plus `{{ commerce.vietqr_placeholder }}` (reference Core-first storefront theme: `cms/crates/opendash-server/src/builtin_themes/opendash-storefront/`).
+
+## Editing protected sections
+
+Read the live Builder schema via REST `GET /api/v1/schemas/builder` or MCP `schema_get` with `kind` set to `builder`. Check `x-opendash-edit-policy` and the node metadata definition before using `meta.edit_policy` in theme source. Stop on an unsupported host. Preserve existing markers and metadata verbatim.
+
+- `structure` preserves the ordered block tree, IDs, types and position through all ancestors. Editors can change valid content and style props and rename blocks.
+- `locked` freezes the entire subtree. An inherited full lock takes precedence. Shared parts and referenced entries have their own documents.
+- Use the saved tree and current version or source token for edits. A remote writer cannot set or remove locks on an existing document. For a policy change, the site administrator uses the inspector on a clean document. Each change saves immediately. Unlock the outer full lock first.
+- On `builder_policy_violation`, keep the draft, show the reported path and node ID, and revise only permitted content. Never retry by stripping metadata, regenerating IDs, switching to raw HTML or resetting the document.
