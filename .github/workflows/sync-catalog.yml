@@ -1,0 +1,66 @@
+name: Compare CMS catalog
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main' && github.repository == 'OpenDash-CMS/opendash-skills'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.check.outputs.commit }}
+      base: ${{ steps.check.outputs.base }}
+      digest: ${{ steps.check.outputs.catalog_sha256 }}
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenDash-CMS/opendash-cms
+          ref: main
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: check
+        run: |
+          sha=$(git -C source rev-parse HEAD)
+          git -C source checkout --detach "$sha"
+          echo "Reviewed CMS commit $sha" >> "$GITHUB_STEP_SUMMARY"
+          python kit/scripts/sync-catalog.py --cms-root source --compare "$sha"
+      - if: failure()
+        run: echo 'Comparison blocked. Follow README manual recovery.' >> "$GITHUB_STEP_SUMMARY"
+
+  propose:
+    needs: compare
+    if: github.ref == 'refs/heads/main' && github.repository == 'OpenDash-CMS/opendash-skills' && needs.compare.outputs.changed == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify source again and propose data only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CMS_SHA: ${{ needs.compare.outputs.commit }}
+          SKILLS_SHA: ${{ needs.compare.outputs.base }}
+          CATALOG_SHA256: ${{ needs.compare.outputs.digest }}
+        run: python -I scripts/validate-candidate.py
