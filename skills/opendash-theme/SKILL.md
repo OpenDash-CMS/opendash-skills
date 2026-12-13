@@ -7,6 +7,8 @@ description: Start here to create, convert, redesign, extend, customize, audit, 
 
 Accept ordinary language. A URL, authorized connection and goal are enough to begin. Never require a checkout, binary, shell or local site for remote work. Keep one short progress record. Load sibling documents as instructions for the current step. Do not recursively invoke this skill.
 
+Discover [static audit and optional starter content](../opendash-theme-authoring/references/remote-operations.md#portable-content-and-static-audit) independently. For theme-only work leave site content untouched. A request to install a theme grants no authority to apply a starter Blueprint. Use the connected site's capabilities and stop when the requested action is unsupported.
+
 ## Choose the narrowest route
 
 Connect and Discover apply to every site route. For offline design, label assumptions unverified and stop before writing. Identify whether delivery is a theme package or a populated site.

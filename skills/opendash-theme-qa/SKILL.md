@@ -9,6 +9,8 @@ Start with the [verification matrix](references/verification-matrix.md) and opti
 
 Use this skill after authoring or modifying an OpenDash theme (especially conversions from Google Stitch) to verify responsive rendering, asset/CSP hygiene, Studio Mode 1 & Mode 2 compatibility, and visual fidelity in a real browser.
 
+Run [theme_audit](../opendash-theme-authoring/references/remote-operations.md#portable-content-and-static-audit) when available. Record the revision, digest, check statuses and truncated findings. Keep unavailable checks explicit. A static pass leaves browser, installation and reinstall tests outstanding.
+
 ## References & Automation
 
 - Detailed 4-viewport, accessibility & Studio round-trip checklist: [visual-qa-checklist.md](./references/visual-qa-checklist.md)

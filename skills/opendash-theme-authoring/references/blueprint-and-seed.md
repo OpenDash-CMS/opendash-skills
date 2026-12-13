@@ -11,6 +11,38 @@ Inspect the live blueprint JSON Schema on any host via `opendash schema blueprin
 
 ---
 
+## Optional starter content and portable keys
+
+**Theme only.** Install a reviewed theme ZIP using the existing lifecycle. Activate only when authorized. Stop here for an existing site that needs presentation alone. Keep starter JSON separate from theme files. The larger general-purpose example below can change settings and is unsuitable for starter import.
+
+**Portable content.** Use whole values only in matching schema fields, including nested groups, repeaters, Builder props, product and entry fields, and declared theme options. Read the live schema first.
+
+| Value | Destination | Stored value |
+| --- | --- | --- |
+| `$entry:page:about` | entry_ref permitting page | Local entry ID |
+| `$product:vase` | entry_ref permitting product | Local product entry ID |
+| `$term:product_cat:ceramics` | term_ref for product_cat | Local term ID |
+| `$menu:primary` | select backed by menus | Menu key |
+
+Lookups use the document locale or the effective default for global fields. Declare each target once. A target can appear later in the same Blueprint. Multiple products may share a category or tag. Avoid cycles, wrong kinds, inactive targets, duplicate resolved list items and cross-locale assumptions. Existing numeric IDs are site-specific. Keep text, HTML, URLs and raw templates literal. Continue using the documented media and form placeholders. Additional content:read permission is needed for reference lookup.
+
+This optional `starter.json` creates a draft page for a site with two existing products in the target locale. The manual list preserves their order. Review the exact slugs and permissions before use.
+
+```json
+{
+  "blueprint_version": 1,
+  "entries": [{
+    "content_type": "page", "slug": "collection", "title": "Collection", "status": "draft",
+    "builder_blocks": [{
+      "block_id": "core/list", "id": "featured",
+      "props": {"query_mode": "manual", "include_ids": ["$product:vase", "$product:bowl"]}
+    }]
+  }]
+}
+```
+
+**Optional import.** Verify the active theme, then use the [dedicated starter operation](remote-operations.md#portable-content-and-static-audit). Only create entries, terms, forms, menus, media or products on an already enabled shop. Set only vacant home and slot assignments. Existing active media can be referenced by `media_id` without changing metadata. Duplicate inline images are conflicts. Site configuration, activation, theme options, schemas and Commerce setup stay separate. After import read back the actual IDs, open and save on a disposable Builder document, preview and check the public route if publishing was approved.
+
 ## 2. Canonical `SiteBlueprintV1` Structure (`blueprint.json`)
 
 Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `opendash-core::contact::FormSchema`:

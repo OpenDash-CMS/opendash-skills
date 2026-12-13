@@ -15,9 +15,9 @@ AUTHOR = SKILLS / "opendash-theme-authoring"
 CATALOG = AUTHOR / "references/core-catalog.json"
 # One entry per JSON fence in document order. Partial examples have a shape contract.
 EXAMPLES = {
-    "blueprint-and-seed": ["blueprint_version"],
+    "blueprint-and-seed": ["portable", "blueprint_version"],
     "theme-layout": ["columns gap"],
-    "remote-operations": ["name arguments", "name arguments", "content"],
+    "remote-operations": ["audit", "starter", "name arguments", "name arguments", "content"],
     "commerce-remote": ["name arguments"] * 4 + ["duplicate", "children", "blocks"],
     "templates-and-helpers": ["my-shop-gift"],
     "remote-site-assembly": ["attributes axes variant_attributes"],
@@ -72,7 +72,24 @@ def check_values(value, catalog, path="$"):
 
 
 def check_example(value, rule, catalog):
-    if rule == "children":
+    if rule == "portable":
+        entry = value["entries"][0]
+        block = entry["builder_blocks"][0]
+        props = block["props"]
+        require(value["blueprint_version"] == 1 and entry["status"] == "draft"
+                and block["block_id"] == "core/list" and props["query_mode"] == "manual"
+                and props["include_ids"] == ["$product:vase", "$product:bowl"],
+                "expected ordered portable product list")
+    elif rule in ("audit", "starter"):
+        args = value["arguments"]
+        require(value["name"] == "theme_" + rule and args["slug"] == "sample-store",
+                "invalid portability operation")
+        if rule == "starter":
+            require(set(args) == {"slug", "blueprint"} and args["blueprint"]["blueprint_version"] == 1
+                    and args["blueprint"]["entries"][0]["status"] == "draft", "preview only")
+        else:
+            require(set(args) == {"slug"}, "audit accepts the theme identifier")
+    elif rule == "children":
         value = {"children": value}
     elif rule in ("duplicate", "blocks"):
         require(value["schema_version"] == 1 and value["blocks"], "missing Builder document")
