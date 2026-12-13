@@ -39,7 +39,7 @@ class Sync(unittest.TestCase):
         with self.assertRaises(ValueError):
             sync.parse_pair([self.after[0], self.before[1]])
         files = writer.validate(SHA, "b"*40, sync.sha(self.after[0]), self.after[0])
-        self.assertEqual(files, {str(k): v for k, v in zip(sync.PATHS, self.after)})
+        self.assertEqual(files, {k.as_posix(): v for k, v in zip(sync.PATHS, self.after)})
         with self.assertRaises(ValueError):
             writer.validate(SHA, "b"*40, sync.sha(self.before[0]), self.after[0])
 
