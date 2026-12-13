@@ -81,3 +81,5 @@ select with the keyboard, save and reload. Check geometry at 16/20/24/32 px and
 verify accessible control labels. In a disposable fixture only, switch themes
 and back. Confirm the original name survives and missing geometry does not
 leave an empty public link. Confirm the Admin shell keeps its own icons.
+
+Report [folder icon, inventory and lifecycle evidence](references/verification-matrix.md#folder-and-lifecycle-evidence) independently. Distinguish unsupported checks, partial results and execution errors.

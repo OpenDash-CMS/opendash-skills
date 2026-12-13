@@ -197,6 +197,269 @@ def portability(send, transport, op, slug, *, blueprint=None, revision=None,
     return result
 
 
+def _require(valid):
+    if not valid:
+        raise ValueError("Inconsistent theme evidence. Repeat discovery.")
+
+
+def _icon_rpc(send, method, **params):
+    reply = send(
+        "/mcp", {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    )
+    _require("error" not in reply and isinstance(reply.get("result"), dict))
+    result = reply["result"]
+    if method == "tools/list":
+        return result["tools"]
+    _require(result.get("isError") is False)
+    return json.loads(result["content"][0]["text"])
+
+
+def discover_icons(send, transport):
+    if transport == "rest":
+        op = (
+            send("/api/v1/openapi.json")["paths"]
+            .get("/api/v1/themes/{slug}/icons", {})
+            .get("get")
+        )
+        return isinstance(op, dict) and op.get("x-scope") == "site:read"
+    _require(transport == "mcp")
+    tools = [
+        t for t in _icon_rpc(send, "tools/list") if t.get("name") == "list_theme_icons"
+    ]
+    schema = tools[0].get("inputSchema", {}) if len(tools) == 1 else {}
+    types = {
+        "slug": "string",
+        "name": "string",
+        "revision": "string",
+        "cursor": "integer",
+        "limit": "integer",
+    }
+    return (
+        schema.get("type") == "object"
+        and schema.get("required") == ["slug"]
+        and all(
+            schema.get("properties", {}).get(k, {}).get("type") == v
+            for k, v in types.items()
+        )
+    )
+
+
+def _valid_slug(slug):
+    return (
+        isinstance(slug, str)
+        and re.fullmatch("[a-z][a-z0-9-]{1,62}[a-z0-9]", slug)
+        and slug not in ("core", "legacy", "revisions", "archives")
+    )
+
+
+def _coverage(coverage):
+    return dict(
+        coverage=coverage,
+        scope="folder_preview",
+        revision=None,
+        counts_by_source=None,
+        provider_ids=None,
+    )
+
+
+def _read_icons(send, transport, slug):
+    from hashlib import sha256
+    from urllib.parse import urlencode
+
+    _require(_valid_slug(slug))
+
+    def fetch(**query):
+        if transport == "rest":
+            return send(f"/api/v1/themes/{slug}/icons?" + urlencode(query))
+        return _icon_rpc(
+            send,
+            "tools/call",
+            name="list_theme_icons",
+            arguments=dict(query, slug=slug),
+        )
+
+    query = {"limit": 50}
+    counts = dict(core=0, theme=0, plugin=0)
+    owners = set()
+    last = ""
+    for index in range(64):
+        page = fetch(**query)
+        version = page.get("plugin_icons_version")
+        if index == 0 and (version is None or type(version) is int and version != 1):
+            return _coverage("unsupported")
+        _require(type(version) is int and version == 1)
+        if index == 0:
+            first = page
+            revision = page["revision"]
+            partial = page["plugin_icons_partial"]
+            _require(
+                isinstance(revision, str)
+                and 0 < len(revision) <= 256
+                and re.fullmatch("[a-zA-Z0-9_:.-]+", revision)
+                and type(partial) is bool
+            )
+        _require(
+            page["revision"] == revision and page["plugin_icons_partial"] is partial
+        )
+        items = page["items"]
+        _require(isinstance(items, list) and len(items) <= 50)
+        for item in items:
+            name, src = item["name"], item["source"]
+            _require(
+                src in counts
+                and isinstance(name, str)
+                and name > last
+                and re.fullmatch("[a-z0-9-]{1,64}", name)
+            )
+            last = name
+            counts[src] += 1
+            if src == "plugin":
+                owner, local = item["owner_id"], item["local_name"]
+                _require(
+                    isinstance(owner, str)
+                    and re.fullmatch("[a-z0-9][a-z0-9-]{1,62}[a-z0-9]", owner)
+                    and owner not in ("core", "legacy")
+                    and isinstance(local, str)
+                    and re.fullmatch("[a-z0-9]+(?:-[a-z0-9]+)*", local)
+                    and len(local) <= 37
+                    and name
+                    == "p-" + sha256(owner.encode()).hexdigest()[:24] + "-" + local
+                )
+                owners.add(owner)
+            else:
+                _require("owner_id" not in item and "local_name" not in item)
+        cursor = page["next_cursor"]
+        if cursor is None:
+            _require(fetch(limit=50, revision=revision) == first)
+            return dict(
+                coverage="partial" if partial else "complete",
+                scope="folder_preview",
+                revision=revision,
+                counts_by_source=counts,
+                provider_ids=sorted(owners),
+            )
+        _require(type(cursor) is int and items and cursor == sum(counts.values()))
+        query.update(revision=revision, cursor=cursor)
+    return _coverage("incomplete")
+
+
+def icon_summary(send, transport, folder_slug):
+    if not discover_icons(send, transport):
+        return _coverage("unsupported")
+    return _read_icons(send, transport, folder_slug)
+
+
+def summarize_editability(audit):
+    """Only aggregate validated, retained observations. Never disclose labels or raw IDs."""
+    if "editability" not in audit or (
+        isinstance(audit["editability"], dict)
+        and type(audit["editability"].get("version")) is int
+        and audit["editability"]["version"] != 1
+    ):
+        return dict(
+            coverage="unsupported",
+            named=None,
+            protected=None,
+            opaque=None,
+            references_by_kind=None,
+        )
+    data = audit["editability"]
+    _require(
+        isinstance(data, dict)
+        and type(data.get("version")) is int
+        and data["version"] == 1
+    )
+    cut = data["truncated"]
+    _require(type(cut) is bool and (not cut or audit.get("truncated") is True))
+    for key, limit in (("targets", 200), ("blocks", 500), ("references", 500)):
+        total, missing = data["scanned"][key], data["omitted"][key]
+        _require(
+            type(total) is int
+            and type(missing) is int
+            and 0 <= missing <= total
+            and (not missing or cut)
+            and isinstance(data[key], list)
+            and total - missing == len(data[key]) <= limit
+        )
+
+    def target(row):
+        _require(
+            row["check"] in ("source", "overrides", "documents")
+            and isinstance(row["target"], str)
+            and row["target"]
+        )
+        return row["check"], row["target"]
+
+    remaining = {}
+    for row in data["targets"]:
+        k = target(row)
+        _require(
+            k not in remaining
+            and type(row["block_count"]) is int
+            and row["block_count"] >= 0
+            and type(row["opaque"]) is bool
+            and row["kind"]
+            in ("layout", "block_part", "html", "override", "entry", "invalid")
+            and all(
+                row[field] is None or isinstance(row[field], str)
+                for field in ("canonical_target_key", "region_key")
+            )
+            and (row["outside_region"] is None or type(row["outside_region"]) is bool)
+        )
+        remaining[k] = row["block_count"]
+    blocks = {}
+    named = protected = opaque = 0
+    policies = ["none", "structure", "locked"]
+    for row in data["blocks"]:
+        k = target(row)
+        path = row["path"]
+        _require(
+            isinstance(path, str)
+            and re.fullmatch(r"blocks\[\d+\](?:\.children\[\d+\])*", path)
+            and (k, path) not in blocks
+            and remaining.get(k, 0) > 0
+            and all(
+                type(row[f]) is bool
+                for f in ("named", "opaque", "protected_descendant")
+            )
+            and (row["block_type"] is None or isinstance(row["block_type"], str))
+        )
+        parent = path.rpartition(".children")[0]
+        inherited = blocks.get((k, parent)) if parent else "none"
+        _require(
+            inherited in policies
+            and inherited == row["inherited_policy"]
+            and row["local_policy"] in policies
+        )
+        policy = max(inherited, row["local_policy"], key=policies.index)
+        _require(policy == row["effective_policy"])
+        blocks[k, path] = policy
+        remaining[k] -= 1
+        named += row["named"]
+        opaque += row["opaque"]
+        protected += policy != "none"
+    _require(data["omitted"]["blocks"] or not any(remaining.values()))
+    refs = dict.fromkeys(
+        ("entry", "term", "media", "menu_key", "pattern", "contact_form"), 0
+    )
+    for row in data["references"]:
+        path = row["block_path"]
+        _require(
+            (target(row), path) in blocks
+            and row["kind"] in refs
+            and isinstance(row["path"], str)
+            and row["path"].startswith(path + ".props.")
+        )
+        refs[row["kind"]] += 1
+    return dict(
+        coverage="partial" if cut else "complete",
+        named=named,
+        protected=protected,
+        opaque=opaque,
+        references_by_kind=refs,
+    )
+
+
 def main(argv):
     import argparse
     global base, transport

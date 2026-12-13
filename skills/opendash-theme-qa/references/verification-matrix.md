@@ -31,3 +31,10 @@ For each row record PASS with a resolvable evidence ID, FAIL for observed failur
 | site | backup for destination snapshot, recovery for verified restore rehearsal, preview for candidate, impact for affected data, settings and prior theme |
 
 Apply the [browser checklist](visual-qa-checklist.md). Runner success covers its own observations only. Record technical and design decisions independently. For read-only audits never submit forms, place orders or save edits. Test writes require confirmed isolation and authorization. Without both, mark BLOCKED. Treat saves of overrides, immediate types, settings or published entries as potentially public and require prior explicit approval. Never create a real order.
+
+## Folder and lifecycle evidence
+
+- Record CMS and client commits, capabilities on the connected host and the audited theme ID, revision and digest. Keep folder preview revisions separate. Compare REST and MCP when both are requested.
+- Check responsive grids at 320, 390, 768 and 1440 px. Preserve transaction controls and server totals across cart, checkout, account and tracking. Confirm token precedence and reset in two styles.
+- Record observed named, protected and opaque blocks, reference kinds, omitted counts and any coverage gaps. Check two icon providers with matching local names, explicit theme collisions and missing artwork. On an authorized temporary site disable, update and reinstall a provider and verify saved names without rewriting customer content.
+- Record clean installation, reinstallation, update with customer edits and rollback against the same package digest on disposable sites. Verify overrides, editable documents, media mappings and public and Builder previews separately. Keep unexecuted browser or lifecycle checks marked not_run even after a passing static audit.

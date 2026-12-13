@@ -132,3 +132,7 @@ The metadata file is limited to 128 KiB. Each key needs a corresponding valid SV
 Use up to 16 keywords (48 characters each), labels up to 80 characters and one
 of navigation, commerce, delivery, payments, account, contact, editorial, services,
 status, controls or other. Unknown keys or duplicate entries invalidate the file.
+
+### Plugin artwork
+
+On hosts advertising plugin_icons_version 1 inspect source, owner_id and local_name. Copy the resolved name exactly. Never derive an owner from a prefix or persist a bare local name. Explicit theme artwork wins, followed by Core and then enabled plugin artwork. Check plugin_icons_partial before concluding an icon is absent. Disabling a provider leaves saved keys intact and can hide artwork. Retest after enabling the provider and verify an accessible label remains. For details see [folder checks](remote-operations.md#folder-icons-and-editability).

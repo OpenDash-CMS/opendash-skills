@@ -117,3 +117,229 @@ class Portability(unittest.TestCase):
         send = Mock(side_effect=[tools(), reply(PREVIEW)])
         client["portability"](send, "mcp", "starter", "sample-store", blueprint=BP)
         self.assertIn(send.call_args.args[1]["params"], samples)
+
+
+icon_summary = client["icon_summary"]
+summarize_editability = client["summarize_editability"]
+
+
+class IconEvidence(unittest.TestCase):
+    def setUp(self):
+        from hashlib import sha256
+
+        self.listing = dict(
+            selection=dict(theme_id="shop", revision_id="r1", version=1),
+            revisions=[
+                dict(theme_id="shop", revision_id="r1", folder_slug="sample-folder")
+            ],
+        )
+        self.available = True
+        self.page = dict(
+            plugin_icons_version=1,
+            plugin_icons_partial=False,
+            revision="sample-folder:abcd",
+            items=[
+                dict(
+                    name="p-" + sha256(b"store").hexdigest()[:24] + "-box",
+                    source="plugin",
+                    owner_id="store",
+                    local_name="box",
+                    labels={"en": "private label"},
+                )
+            ],
+            next_cursor=None,
+        )
+        self.calls = 0
+
+    def send(self, path, body=None):
+        from urllib.parse import parse_qs, urlsplit
+
+        if path == "/api/v1/openapi.json":
+            return {
+                "paths": {
+                    "/api/v1/themes/{slug}/icons": {"get": {"x-scope": "site:read"}}
+                }
+                if self.available
+                else {}
+            }
+        if path == "/api/v1/themes":
+            return self.listing
+        if path == "/mcp":
+            if body["method"] == "tools/list":
+                props = {
+                    k: {"type": "integer" if k in ("limit", "cursor") else "string"}
+                    for k in ("slug", "name", "limit", "cursor", "revision")
+                }
+                return {
+                    "result": {
+                        "tools": [
+                            dict(
+                                name="list_theme_icons",
+                                inputSchema=dict(
+                                    type="object", properties=props, required=["slug"]
+                                ),
+                            )
+                        ]
+                        if self.available
+                        else []
+                    }
+                }
+            name = body["params"]["name"]
+            if name == "list_themes":
+                data = self.listing
+            else:
+                self.assertEqual(name, "list_theme_icons")
+                args = body["params"]["arguments"]
+                self.assertEqual(args["slug"], "sample-folder")
+                data = self.fetch(args)
+            return {
+                "result": {"isError": False, "content": [{"text": json.dumps(data)}]}
+            }
+        self.assertTrue(path.startswith("/api/v1/themes/sample-folder/icons?"))
+        self.assertIsNone(body)
+        return self.fetch({k: v[0] for k, v in parse_qs(urlsplit(path).query).items()})
+
+    def fetch(self, args):
+        self.calls += 1
+        if self.calls % 2 == 0:
+            self.assertEqual(args["revision"], self.page["revision"])
+        return self.page.copy()
+
+    def test_icons(self):
+        for transport in ("rest", "mcp"):
+            for partial in (False, True):
+                self.page["plugin_icons_partial"] = partial
+                result = icon_summary(self.send, transport, "sample-folder")
+                self.assertEqual(
+                    result["coverage"], "partial" if partial else "complete"
+                )
+                self.assertEqual(result["provider_ids"], ["store"])
+                self.assertNotIn("private label", json.dumps(result))
+            self.available = False
+            self.assertEqual(
+                icon_summary(self.send, transport, "sample-folder")["coverage"],
+                "unsupported",
+            )
+            self.available = True
+            self.page["plugin_icons_version"] = 2
+            self.assertEqual(
+                icon_summary(self.send, transport, "sample-folder")["coverage"],
+                "unsupported",
+            )
+            self.page["plugin_icons_version"] = 1
+            self.calls = 0
+            self.page["next_cursor"] = 1
+            with self.assertRaises(ValueError):
+                icon_summary(self.send, transport, "sample-folder")
+            self.page["next_cursor"] = None
+            self.calls = 0
+            self.page["items"][0]["owner_id"] = "other"
+            with self.assertRaises(ValueError):
+                icon_summary(self.send, transport, "sample-folder")
+            self.page["items"][0]["owner_id"] = "store"
+            self.calls = 0
+
+    def test_counts(self):
+        self.assertIsNone(summarize_editability({})["protected"])
+        self.assertIsNone(
+            summarize_editability({"editability": {"version": 2}})["named"]
+        )
+        target = dict(check="source", target="demo")
+        parent = dict(
+            **target,
+            path="blocks[0]",
+            block_type="core/section",
+            named=False,
+            opaque=False,
+            inherited_policy="none",
+            local_policy="none",
+            effective_policy="none",
+            protected_descendant=True,
+        )
+        child = dict(
+            parent,
+            path="blocks[0].children[0]",
+            local_policy="structure",
+            effective_policy="structure",
+            named=True,
+        )
+        leaf = dict(
+            child,
+            path=child["path"] + ".children[0]",
+            inherited_policy="structure",
+            local_policy="none",
+            protected_descendant=False,
+            opaque=True,
+        )
+        ref = dict(
+            **target,
+            block_path=leaf["path"],
+            path=leaf["path"] + ".props.entry",
+            kind="entry",
+        )
+        inv = dict(
+            version=1,
+            truncated=False,
+            targets=[
+                dict(
+                    **target,
+                    kind="layout",
+                    block_count=3,
+                    canonical_target_key=None,
+                    region_key="main",
+                    outside_region=False,
+                    opaque=False,
+                )
+            ],
+            blocks=[parent, child, leaf],
+            references=[ref, dict(ref, path=ref["path"] + "2")],
+            scanned=dict(targets=1, blocks=3, references=2),
+            omitted=dict(targets=0, blocks=0, references=0),
+        )
+        report = dict(editability=inv, truncated=False)
+        result = summarize_editability(report)
+        self.assertEqual(
+            (
+                result["named"],
+                result["protected"],
+                result["opaque"],
+                result["references_by_kind"]["entry"],
+            ),
+            (2, 2, 1, 2),
+        )
+        inv["omitted"]["blocks"] = 1
+        with self.assertRaises(ValueError):
+            summarize_editability(report)
+        inv["scanned"]["blocks"] = 4
+        inv["targets"][0]["block_count"] = 4
+        inv["truncated"] = report["truncated"] = True
+        self.assertEqual(summarize_editability(report)["coverage"], "partial")
+        ref["block_path"] = "missing"
+        with self.assertRaises(ValueError):
+            summarize_editability(report)
+
+    def test_page_budget_and_invalid_cursor(self):
+        def send(path, body=None):
+            if path == "/api/v1/openapi.json":
+                return self.send(path)
+            self.calls += 1
+            return dict(
+                self.page,
+                items=[dict(name=f"key-{self.calls:03}", source="theme")],
+                next_cursor=self.calls,
+            )
+
+        result = icon_summary(send, "rest", "sample-folder")
+        self.assertEqual(
+            (self.calls, result["coverage"], result["counts_by_source"]),
+            (64, "incomplete", None),
+        )
+        self.calls = 0
+        self.page["next_cursor"] = True
+        with self.assertRaises(ValueError):
+            icon_summary(self.send, "rest", "sample-folder")
+        self.calls = 0
+        self.page["next_cursor"] = None
+        self.page["plugin_icons_partial"] = 0
+        with self.assertRaises(ValueError):
+            icon_summary(self.send, "mcp", "sample-folder")

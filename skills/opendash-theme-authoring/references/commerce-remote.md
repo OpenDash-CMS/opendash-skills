@@ -86,3 +86,9 @@ In Admin use the theme code editor's Commerce preset or write files with write_t
 ```
 
 Use unique alphanumeric IDs with hyphens or underscores. Reorder siblings or group them with static core/stack, core/row and core/column. Leave props and meta out of transaction layouts. The server supplies form controls, checkout totals, account data and download permissions. Test both empty and filled carts. Export the JSON sources explicitly and read them back after reinstalling. Do not include session data or order links.
+
+## Responsive grids and transaction styles
+
+At 320, 390, 768 and 1440 CSS pixels check archive and product grids, column changes, gaps, long names, empty states and horizontal overflow. Read the host block schema before choosing responsive props. Check saved and reloaded results in Studio and on the public route.
+
+On supported sites use Studio → Templates → Commerce layouts for cart, checkout, account and tracking. Preserve required controls and server-calculated totals. Edit presentation separately using Store styles on a writable active theme or the authorized theme.json file workflow. Read design_tokens.colors (primary, primary-text, surface, text) and design_tokens.radii (button, card). Exact-key site overrides win. Canonical text and primary-text take precedence over ink and primary_text after merging. Resetting a canonical key can reveal an alias. Retain unrelated keys, check the file revision before writing and read back changes. Verify contrast, radii and unchanged transaction behavior in two visual configurations.

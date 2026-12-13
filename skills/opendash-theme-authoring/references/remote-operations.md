@@ -106,3 +106,20 @@ The alternative MCP write_theme_file arguments are slug, path and content. Its c
 - Use outline → preview → scoped patch → preview with current version, stable node IDs and supported ops. Builder saves and immediate content types may be public immediately. For draft_publish entries keep draft and publish separate. Use actual media IDs and alternative text. Keep demo data outside theme files.
 - On 401 preserve the draft privately and renew the connection. On 403 stop that operation. On 409/412/428 re-read, compare and reconcile before any new write. Never remove preconditions to force success. On timeout inspect state first. On validation errors keep diagnostic paths and correct the smallest affected input.
 - For icons page through revision and cursor, restart on stale revision and verify the final name. For fields match context, nesting and flags before selecting a variant. For Commerce require active IDs and a valid context. See [Commerce](commerce-remote.md) and [field examples](remote-site-assembly.md). Never apply demo blueprints to production.
+
+## Folder icons and editability
+
+Use the [executable client](../examples/remote_theme_client.py) with the selected read-only transport. Keep audit, starter and icon discovery independent.
+
+```python
+caps = discover(send, "rest")
+icons = icon_summary(send, "rest", "demo-shop")
+# With an authorized audit response
+inventory = summarize_editability(audit)
+```
+
+Use `"mcp"` for MCP. Check `discover_icons(send, transport)` before direct calls. REST advertises GET with site:read. MCP requires list_theme_icons plus mcp:access. Read list_themes or GET /api/v1/themes before and after. Join selection to exactly one revisions row using both theme_id and revision_id. Audit by theme ID and revision. Use only the matched folder_slug for icons. No folder means no preview evidence. Discard results on selection or folder drift. An edited folder may differ from the audited revision.
+
+Follow at most 64 pages of 50 items using the original revision, then recheck the first page. Discard on stale_revision (409), inconsistent responses or looping cursors. A 403 is a permission or scope failure. Do not switch transports automatically. Missing capabilities or unknown versions mean unsupported. Partial or incomplete coverage requires review. Store only scope, coverage, revision, source counts and provider IDs. Never retain tokens, SVGs or raw responses.
+
+Audit editability v1 is read-only. Join targets by (check, target) and blocks by their path. Count named and opaque independently. Count structure or locked effective_policy once per block, including inherited restrictions. A protected descendant alone does not lock an ancestor. Report each literal reference occurrence by kind. A fixed ID is an observation that needs mapping checks. Preserve the original status and not_run checks. Missing inventory gives unknown counts and truncated inventory gives observed counts only.
