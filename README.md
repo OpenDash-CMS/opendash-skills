@@ -1,2 +1,29 @@
-# opendash-skills
-Official OpenDash skills for building and verifying editable CMS themes with REST and MCP
+# OpenDash Skills
+
+Build and verify editable OpenDash themes through REST or HTTP MCP. Start with [opendash-theme](skills/opendash-theme/SKILL.md) and a site you are authorized to use. Configure authentication outside chat. Before writing, discover the actual site's capabilities and review the intended changes.
+
+1.4.0 is unreleased. No download or publication is required for local development.
+From a reviewed checkout, use the [kit guide](packages/opendash-theme-kit/README.md) for the seven entrypoints and installation safeguards.
+
+## Work offline
+
+Use Python 3.11 and Git. Run these commands from a clean checkout. The last command requires CPython 3.11 on macOS or Linux and a new output directory outside the repository.
+
+```sh
+python3 packages/opendash-theme-kit/check_contract.py --check
+python3 -m unittest discover -s tests
+python3.11 packages/opendash-theme-kit/distribution.py build --out ../local-kit
+```
+
+This creates a local candidate. Inspect its SHA-256 pins before running the installer from the same trusted commit.
+For example, set PIN to the metadata digest printed by your build and PROJECT to an existing project directory.
+
+```sh
+helper=packages/opendash-theme-kit/distribution.py
+meta=../local-kit/opendash-theme-kit-1.4.0.json
+python3 -I "$helper" verify --metadata "$meta" --sha256 "$PIN"
+python3 -I "$helper" install --metadata "$meta" --sha256 "$PIN" --project "$PROJECT"
+python3 -I "$helper" status --project "$PROJECT"
+```
+
+A valid local package does not establish compatibility with a particular CMS. Check the [pinned source](cms-source.json) and use live discovery.
