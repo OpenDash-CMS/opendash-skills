@@ -14,6 +14,8 @@ Start read-only. Identify the requested output and exact action. A distributed t
 3. Confirm explicit owner authority matching **destination, artifact, revision and action**. Distinguish installing, activating, deploying site data and publishing a public package. Never infer permission from QA, a prior version or a Home approval. Honor matching approval already given. Without it, provide the proposed action and stop. Require authorization before publicly effective saves including overrides, immediate types, settings and published entries.
 4. Recheck permissions and revision immediately before acting. Stop on changed inputs. Record outcome and smoke evidence separately from readiness.
 
+Keep a portable starter Blueprint outside the ZIP. Treat [starter preview and apply](../opendash-theme-authoring/references/remote-operations.md#portable-content-and-static-audit) as a separate approval. Refresh the static audit after any change. Never infer successful installation or reinstallation from that report.
+
 ## Portable theme
 
 Build from reviewed theme sources only. Inspect the manifest, templates, parts, patterns, assets, translations and optional code. Exclude real content, backups, databases, runtime state, credentials, local configuration, private references and unlicensed assets. Inspect nested files and reject symlinks or unsafe paths. Include redistribution rights, required CMS version, dependencies, licenses and setup instructions.

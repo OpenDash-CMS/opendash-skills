@@ -14,6 +14,8 @@ Use for implementation inside the [theme workflow](../opendash-theme/SKILL.md) o
 3. Use the references below to implement tokens, templates, parts and editable Builder sections. Validate fields against context. Avoid extra dependencies. Keep content, menus and assets separate from presentation.
 4. Validate, read back, preview and run [QA](../opendash-theme-qa/SKILL.md). Stop before public changes without explicit approval. Return changes, evidence, unavailable operations and recovery instructions.
 
+For portable themes use [typed references and separate optional starter data](references/blueprint-and-seed.md#optional-starter-content-and-portable-keys). Discover [theme_audit and theme_starter](references/remote-operations.md#portable-content-and-static-audit) before relying on either. Keep general-purpose Blueprint writes separate.
+
 ## Modular Reference Map (Load Only What You Need)
 
 - Offline lookup by ID for blocks, expanded fields, types and sets [core-catalog.json](references/core-catalog.json). Load only relevant records. Always recheck active schemas before writing.

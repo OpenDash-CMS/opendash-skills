@@ -116,8 +116,125 @@ def run(recipe):
     print("PASS", transport, slug, "validated, seeded and previewed without activation", flush=True)
 
 
+def discover(send, transport):
+    """Read the selected transport. Discovery alone never proves permission."""
+    if transport == "rest":
+        paths = send("/api/v1/openapi.json")["paths"]
+        return {op: isinstance(paths.get("/api/v1/themes/{slug}/" + op, {}).get("post"), dict)
+                for op in ("audit", "starter")}
+    if transport != "mcp":
+        raise ValueError("Choose rest or mcp")
+    reply = send("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    if "error" in reply:
+        raise ValueError("MCP discovery failed")
+    tools = reply["result"]["tools"]
+    available = {}
+    for op in ("audit", "starter"):
+        matches = [t for t in tools if t.get("name") == "theme_" + op]
+        schema = matches[0].get("inputSchema", {}) if len(matches) == 1 else {}
+        props = schema.get("properties", {})
+        types = {"slug": "string", "blueprint": "object"}
+        if op == "starter":
+            types.update(apply="boolean", preview_token="string")
+        else:
+            types.update(revision_id="string")
+        required = {"slug", "blueprint"} if op == "starter" else {"slug"}
+        available[op] = (schema.get("type") == "object"
+                         and set(schema.get("required", [])) == required
+                         and all(props.get(k, {}).get("type") == v for k, v in types.items())
+                         and (op != "starter" or props["apply"].get("default") is False))
+    return available
+
+
+def portability(send, transport, op, slug, *, blueprint=None, revision=None,
+                apply=False, preview_token=None):
+    """Use only the dedicated operations. Never retry a mutation or change transports."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", slug) or op not in ("starter", "audit"):
+        raise ValueError("Invalid theme or operation")
+    payload = {}
+    if blueprint is not None:
+        if not isinstance(blueprint, dict) or blueprint.get("blueprint_version") != 1:
+            raise ValueError("Supply a V1 Blueprint object")
+        payload["blueprint"] = blueprint
+    if type(apply) is not bool or apply != (preview_token is not None):
+        raise ValueError("Explicit apply and fresh preview token must be supplied together")
+    if op == "starter":
+        if blueprint is None or revision is not None:
+            raise ValueError("Starter requires a Blueprint and the active selection")
+        if apply:
+            if not isinstance(preview_token, str) or not preview_token.strip():
+                raise ValueError("Empty preview token")
+            payload.update(apply=True, preview_token=preview_token)
+    elif apply:
+        raise ValueError("Audit is read only")
+    elif revision is not None:
+        payload["revision_id"] = revision
+    if not discover(send, transport)[op]:
+        raise ValueError("Operation unavailable on this transport. No fallback.")
+    if transport == "rest":
+        result = send("/api/v1/themes/" + slug + "/" + op, payload)
+    else:
+        reply = send("/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                              "params": {"name": "theme_" + op,
+                                         "arguments": dict(payload, slug=slug)}})
+        if "error" in reply or reply["result"].get("isError") is not False:
+            raise ValueError("MCP operation failed. Inspect the site before retrying.")
+        result = json.loads(reply["result"]["content"][0]["text"])
+    if op == "audit":
+        theme = result["theme"]
+        if (result["schema_version"] != 1 or theme["theme_id"] != slug or not theme["digest"]
+                or (revision is not None and theme["revision_id"] != revision)
+                or result["status"] not in ("pass", "review", "fail")
+                or not isinstance(result["diagnostics"], list)
+                or any(result["checks"][k]["status"] != "not_run" for k in ("install", "reinstall", "browser"))
+                or (result["status"] == "pass" and
+                    (result["truncated"] or result["counts"]["errors"] or result["counts"]["warnings"]))):
+            raise ValueError("Inconsistent static audit")
+    elif (result["applied"] is not apply or result["conflicts"] != [] or not result["creates"]
+          or (not apply and (not isinstance(result["preview_token"], str)
+                             or not result["preview_token"] or not 0 < result["expires_in_seconds"] <= 600))):
+        raise ValueError("Unexpected starter response. Stop and inspect the site.")
+    return result
+
+
+def main(argv):
+    import argparse
+    global base, transport
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("url")
+    parser.add_argument("transport", choices=("rest", "mcp"))
+    parser.add_argument("operation", choices=("service", "shop", "discover", "audit", "starter"))
+    parser.add_argument("slug", nargs="?")
+    parser.add_argument("--revision")
+    parser.add_argument("--blueprint", type=Path)
+    parser.add_argument("--apply", action="store_true")
+    args = parser.parse_args(argv)
+    base, transport = args.url, args.transport
+    if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", base):
+        parser.error("Use a disposable loopback host")
+    if args.operation in ("service", "shop", "discover"):
+        if args.slug or args.blueprint or args.apply or args.revision:
+            parser.error("Unexpected arguments")
+        if args.operation == "discover":
+            print(json.dumps(discover(request, transport)))
+        else:
+            run(json.loads((Path(__file__).parent / args.operation / "recipe.json").read_text()))
+        return 0
+    if not args.slug:
+        parser.error("Supply the theme ID")
+    bp = json.loads(args.blueprint.read_text(encoding="utf-8")) if args.blueprint else None
+    result = portability(request, transport, args.operation, args.slug, blueprint=bp,
+                         revision=args.revision, apply=args.apply,
+                         preview_token=os.environ.get("OPENDASH_PREVIEW_TOKEN") if args.apply else None)
+    print(json.dumps(result))
+    return {"pass": 0, "fail": 1, "review": 2}[result["status"]] if args.operation == "audit" else 0
+
+
 if __name__ == "__main__":
-    base, transport, case = sys.argv[1:]
-    if not re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", base) or case not in ("service", "shop") or transport not in ("rest", "mcp"):
-        raise SystemExit("Use a disposable loopback site, rest|mcp and service|shop")
-    run(json.loads((Path(__file__).parent / case / "recipe.json").read_text()))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except HTTPError as err:
+        print(f"HTTP {err.code}. Stop and check the target before a fresh preview.", file=sys.stderr)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, IndexError, AttributeError):
+        print("Operation unavailable or invalid response. Stop and verify the connection and inputs.", file=sys.stderr)
+    sys.exit(3)

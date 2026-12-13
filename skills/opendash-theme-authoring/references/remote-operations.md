@@ -35,7 +35,48 @@ REST paths below follow /api/v1. T means /themes/{slug}, B means /entries/{type_
 | get_page_outline, preview_page | GET B/outline, POST B/preview | content:read |
 | compose_page_from_patterns, patch_page_blocks | POST B/compose, PATCH B/nodes | builder:write |
 | list_media, upload_media, update_media_metadata | GET /media, POST /media, PATCH /media/{id} | content:read for reads, media:write for writes |
+| theme_audit | POST T/audit | Admin + R + content:read |
+| theme_starter | POST T/starter | Admin + design:write + content:read + payload scopes including content:write, content:publish or media:write as applicable |
 | blueprint_apply | POST /blueprint/apply | design:write plus resource scopes |
+
+## Portable content and static audit
+
+Check the **selected transport** on every connection. REST needs the exact POST path in OpenAPI. For HTTP MCP or connected stdio inspect `tools/list` for each advertised tool's required arguments, property types and a default-false `apply` for starter. Local stdio discovery cannot prove remote support. Probe the connected site. On unavailable tools, 403, incompatible schemas, ambiguous results or connection loss, stop that operation. Never fall back to `blueprint_apply`, upsert, seed or another credential. Keep the existing theme-only flow independent.
+
+Use these `tools/call` params. For REST send only the arguments object without `slug`, using the theme ID in the URL.
+
+```json
+{"name":"theme_audit","arguments":{"slug":"sample-store"}}
+```
+
+```json
+{"name":"theme_starter","arguments":{"slug":"sample-store","blueprint":{"blueprint_version":1,"entries":[{"content_type":"page","slug":"about","title":"About","status":"draft"}]}}}
+```
+
+**Audit.** Optionally include `revision_id` and an inline `blueprint` object. Specify an exact revision when several inactive candidates exist. Match `schema_version: 1`, theme ID, revision and digest. Inspect counts, check states, truncation and diagnostics by code, target and path. Errors fail, warnings or incomplete coverage need review. Inactive themes skip live entry documents. Dynamic calls may require manual inspection. A successful HTTP response can contain a failed audit. Static checks never certify install, reinstall or browser results.
+
+**Starter.** Confirm the target is active. Preview first, omitting both apply and token. Inspect `creates`, `conflicts` and `expires_in_seconds`. Stop if empty, conflicting or missing the token. Only after explicit owner approval repeat the exact request with `"apply":true` and `"preview_token":"<fresh value>"` beside `blueprint`. Use the same site, actor and credential. Tokens are single-use, expire within ten minutes and do not survive restart or restore. Treat previews as secrets. On 409 `starter_preview_stale` or `starter_conflict`, inspect changes, then request a new preview. Even unrelated edits can invalidate it. After uncertain outcomes check actual data before doing anything further. See [typed keys and allowed sections](blueprint-and-seed.md#optional-starter-content-and-portable-keys).
+
+The connected CLI uses `OPENDASH_URL` and `OPENDASH_TOKEN`. Only the client reads local files.
+
+```sh
+opendash theme audit sample-store --blueprint starter.json --json
+opendash theme starter sample-store starter.json --json
+# Separately after approval
+opendash theme starter sample-store starter.json --apply --preview-token "$PREVIEW_TOKEN" --json
+```
+
+The [Python example](../examples/remote_theme_client.py) also supports these commands on a disposable loopback site. Set the credential outside chat. Run one operation at a time and keep preview output out of logs. Use either `rest` or `mcp` consistently.
+
+```sh
+python3 remote_theme_client.py "$OPENDASH_URL" mcp discover
+python3 remote_theme_client.py "$OPENDASH_URL" mcp audit sample-store --blueprint starter.json
+python3 remote_theme_client.py "$OPENDASH_URL" mcp starter sample-store --blueprint starter.json
+# Only after approval, inject OPENDASH_PREVIEW_TOKEN securely for this invocation
+python3 remote_theme_client.py "$OPENDASH_URL" mcp starter sample-store --blueprint starter.json --apply
+```
+
+Audit exit codes are 0 for pass, 1 for fail, 2 for review and 3 for execution error. The separate `service` and `shop` recipes write general Blueprint fixtures to disposable targets. Never use those recipes as starter substitutes.
 
 ## Worked example — change one file on an inactive test theme
 
