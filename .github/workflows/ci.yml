@@ -1,0 +1,56 @@
+name: Skills CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python packages/opendash-theme-kit/check_contract.py --check
+      - run: python -m unittest discover -s tests -v
+      - run: python skills/opendash-theme-authoring/scripts/sync_contract_check.py --self-test
+
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: pin
+        run: |
+          python - <<'PY'
+          import json, os, re
+          pin = json.load(open('kit/cms-source.json'))
+          if not re.fullmatch('[0-9a-f]{40}', pin['commit']):
+              raise ValueError("bad CMS commit")
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('sha='+pin['commit'], file=out)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenDash-CMS/opendash-cms
+          ref: ${{ steps.pin.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - run: python kit/scripts/sync-catalog.py --cms-root source --check

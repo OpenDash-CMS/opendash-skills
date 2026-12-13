@@ -13,7 +13,7 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 1. **Local CLI Mode:** Run `opendash docs --ai` and `opendash schema plugin` (if an `opendash` binary is available).
 2. **Remote MCP Mode:** Read `opendash://docs/ai` and `opendash://schemas/plugin`.
 3. **Precedence Note:** Live `PluginManifest` and `PluginPermissions` allow additional top-level keys (`text_domain`, `hook_priority`, `render_cache`, `declarations`, `field_groups`, `settings_schema`, `cron`) and stricter `id` rules (`validate_package_id`: lowercase `[a-z0-9-]`, **no** underscores `_`) than older JSON Schema summaries — always treat [plugin-manifest-and-packaging.md](./references/plugin-manifest-and-packaging.md) as canonical.
-4. **In-Repo Maintainer Check:** Run `python3 .agents/skills/opendash-theme-authoring/scripts/sync_contract_check.py --report-core-drift` inside the OpenDash repo to verify zero drift against `cms/crates/`.
+4. **In-Repo Maintainer Check:** Run `python3 skills/opendash-theme-authoring/scripts/sync_contract_check.py --repo-root "$CMS_ROOT" --report-core-drift` in OpenDash Skills to verify zero drift against `cms/crates/`.
 
 ---
 
@@ -34,7 +34,7 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 4. Optionally test JS handlers offline with the `@opendash/sdk` test harness (`cms/packages/opendash-sdk/`).
 5. Validate statically (supports both runtime folders and `.zip` archives) and against OpenDash CLI before packing:
    ```bash
-   python3 .agents/skills/opendash-plugin-authoring/scripts/check_plugin_quality.py <plugin_dir_or_zip>
+   python3 skills/opendash-plugin-authoring/scripts/check_plugin_quality.py <plugin_dir_or_zip>
    ```
    Pass `--opendash-bin <path_to_opendash>` when available. If authoring a compiled Rust WASM plugin workspace (`Cargo.toml`, `target/`), compile `plugin.wasm` and stage runtime ABI files or run `opendash pack plugin <src_dir>` into a `.zip` before validating/installing (keep ZIP `<= 5 MiB`, total decoded `<= 10 MiB`, files `<= 104`).
 

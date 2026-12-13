@@ -27,3 +27,33 @@ python3 -I "$helper" status --project "$PROJECT"
 ```
 
 A valid local package does not establish compatibility with a particular CMS. Check the [pinned source](cms-source.json) and use live discovery.
+
+## Maintain the CMS snapshot
+
+Use a clean **detached** checkout of OpenDash-CMS/opendash-cms at the exact full SHA in cms-source.json. The comparison runs trusted CMS code including Cargo build scripts. Use a read-only job without credentials. Keep all seven skill sources in this repo. CMS owns live behavior and its Rust exporter.
+
+```sh
+git clone https://github.com/OpenDash-CMS/opendash-cms.git ../cms-contract
+CMS_ROOT=../cms-contract
+git -C "$CMS_ROOT" checkout --detach "$(python3 -c 'import json; print(json.load(open("cms-source.json"))["commit"])')"
+python3 scripts/sync-catalog.py --cms-root "$CMS_ROOT" --check
+```
+
+The Linux integration gate checks the exact commit, exporter output, icon data, manifests and handwritten Markdown tables. Offline builds only verify local consistency. Require both gates on the reviewed revision.
+
+### Manual recovery and updates
+
+Fetch the official main branch and review its commit before executing the comparison.
+
+```sh
+git -C "$CMS_ROOT" fetch origin main
+SHA=$(git -C "$CMS_ROOT" rev-parse FETCH_HEAD)
+git -C "$CMS_ROOT" checkout --detach "$SHA"
+python3 scripts/sync-catalog.py --cms-root "$CMS_ROOT" --compare "$SHA"
+```
+
+- If contracts and catalog bytes agree, keep the previous pin. No PR is needed.
+- If a check fails, review diagnostics and fix stale guidance or examples by hand on a clean feature branch. Commit the reviewable changes before retrying. Never suppress a failed check by updating the digest alone.
+- For a validated catalog change run `python3 scripts/sync-catalog.py --cms-root "$CMS_ROOT" --update "$SHA"`. Inspect the two-file diff, commit and run the pinned check again. After interruption retry the update for journal recovery. Preserve the journal and local changes if manual reconciliation is required.
+
+The daily or manual comparison on main can propose a draft on automation/cms-catalog. The write job independently retrieves only the approved data blob. If permissions block PR creation, use the local steps above and open a manual PR. If the branch diverges, inspect its history with the maintainer before reconciling. Never rewrite manual changes. Do not rely on a bot push triggering CI. Dispatch Skills CI on the proposed branch and verify the exact head before merge. No automated publication.

@@ -7,7 +7,7 @@ Compares live Rust structs/manifests (`ThemeManifest`, `BlockSchema`, `builtin_b
 advisory drift checks against `cms/crates/opendash-core/src/schemas.rs`.
 
 Usage:
-  python3 sync_contract_check.py [--repo-root <dir>] [--report-core-drift] [--json]
+  python3 sync_contract_check.py --repo-root <dir> [--report-core-drift] [--json]
   python3 sync_contract_check.py --self-test
 """
 
@@ -175,7 +175,7 @@ def stale_counts(text: str, expected: int) -> list[str]:
     return [n for n in re.findall(pattern, text, re.I) if int(n) != expected]
 
 
-def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str, object]:
+def run_sync_check(repo_root: Path, report_core_drift: bool = False, *, skills: Path | None = None) -> dict[str, object]:
     declarations_rs = (
         repo_root / "cms" / "crates" / "opendash-core" / "src" / "theme" / "declarations.rs"
     ).read_text(encoding="utf-8")
@@ -206,13 +206,12 @@ def run_sync_check(repo_root: Path, report_core_drift: bool = False) -> dict[str
     ) | extract_plugin_extra_manifest_keys(plugin_pub_assets_rs, plugin_routes_actions_rs)
     rust_plugin_perm_fields = extract_rust_struct_fields(plugin_perms_rs, "PluginPermissions")
 
-    refs_dir = repo_root / ".agents" / "skills" / "opendash-theme-authoring" / "references"
+    skills = skills or Path(__file__).resolve().parents[2]
+    refs_dir = skills / "opendash-theme-authoring" / "references"
     theme_contract_md = (refs_dir / "theme-contract.md").read_text(encoding="utf-8")
     blocks_catalog_md = (refs_dir / "studio-blocks-catalog.md").read_text(encoding="utf-8")
     plugin_refs_md = (
-        repo_root
-        / ".agents"
-        / "skills"
+        skills
         / "opendash-plugin-authoring"
         / "references"
         / "plugin-manifest-and-packaging.md"
@@ -381,7 +380,7 @@ class _SelfTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            ok_res = run_sync_check(root, report_core_drift=True)
+            ok_res = run_sync_check(root, report_core_drift=True, skills=root/".agents/skills")
             self.assertTrue(ok_res["ok"], ok_res)
             self.assertEqual(ok_res["counts"]["plugin_manifest_fields"], 5)  # type: ignore[index]
             self.assertEqual(ok_res["counts"]["core_field_sets"], 1)  # type: ignore[index]
@@ -404,7 +403,7 @@ class _SelfTests(unittest.TestCase):
                 'fn reg() { insert_core_set(&mut m, "core/box_spacing", "Box", vec![]); insert_core_set(&mut m, "core/motion_reveal", "Motion", vec![]); }\n',
                 encoding="utf-8",
             )
-            drift_res = run_sync_check(root)
+            drift_res = run_sync_check(root, skills=root/".agents/skills")
             self.assertFalse(drift_res["ok"])
             self.assertEqual(
                 drift_res["skill_reference_diffs"]["core_field_sets_missing_in_skill"],  # type: ignore[index]
@@ -440,11 +439,9 @@ def main(argv: list[str] | None = None) -> int:
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         return 0 if result.wasSuccessful() else 1
 
-    repo_root = (
-        Path(args.repo_root).resolve()
-        if args.repo_root
-        else Path(__file__).resolve().parents[4]
-    )
+    if not args.repo_root:
+        parser.error("supply --repo-root pointing to a reviewed CMS checkout")
+    repo_root = Path(args.repo_root).resolve()
     report = run_sync_check(repo_root, report_core_drift=args.report_core_drift)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["ok"] else 1

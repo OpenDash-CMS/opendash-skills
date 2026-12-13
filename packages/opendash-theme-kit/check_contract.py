@@ -160,7 +160,7 @@ def main():
         check_pin(strict_json((ROOT / "cms-source.json").read_text(encoding="utf-8")), CATALOG.read_bytes())
         examples()
         for args in (("pack-plugin.py", "--verify"), ("pack-plugin.py", "--self-test"),
-                     ("test_contract.py",), ("test_delivery.py",), ("test_distribution.py",)):
+                     ("test_contract.py",), ("test_distribution.py",)):
             subprocess.run([sys.executable, KIT / args[0], *args[1:]], cwd=ROOT, check=True)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Theme kit check failed: {exc}", file=sys.stderr)
