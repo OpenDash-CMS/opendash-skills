@@ -31,7 +31,7 @@ Every Stitch HTML export is a static client-side prototype. Strip and replace al
    - Remove Google Material Symbols / FontAwesome CDN links. Use built-in `od_icon("<name>")` or package clean inline/sprite SVGs (`icons/*.svg` or `assets/*.svg`) with accessible labels.
    - Replace hotlinked external `<img>` URLs (`lh3.googleusercontent.com`, `images.unsplash.com`, etc.) with CMS-managed media (`od_image()`, `entry.cover_url`, `core/image`) seeded through `blueprint.json`.
 2. **Prototype Links, Fake Filters & Dead Forms:**
-   - Replace `href="#"` and `data-path` JS routing with real CMS route URLs, menu slots (`core/menu`), taxonomy archive links, or configurable `link` Theme Options.
+   - Replace `href="#"` and `data-path` JS routing with real CMS route URLs, menu slots (`core/menu`), taxonomy archive links, or editable links on Core blocks.
    - Replace in-memory JS filtering over 4–6 hardcoded cards with real server-backed `archive-*.html` / `taxonomy-*.html` pagination (or clearly scoped progressive enhancement that never breaks pagination).
    - Replace fake contact/newsletter `<form>` tags (which only toggle a hidden `<div>` in JS) with `core/contact-form` backed by persistent OpenDash submissions, pending/error/success states, and honest privacy copy.
    - Replace hardcoded clipboard snippets in JS copy buttons with real DOM extraction (`pre > code` `textContent`).

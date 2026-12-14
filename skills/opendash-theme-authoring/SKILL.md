@@ -5,7 +5,7 @@ description: Guides authoring, customizing, and validating OpenDash CMS Theme Fo
 
 # OpenDash Theme Authoring (`opendash-theme-authoring`)
 
-Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Deliver new themes with zero Theme Options. Preserve existing settings during maintenance unless migrating them is in scope. Verify replacements and document any explicitly requested exception.
 
 Use for implementation inside the [theme workflow](../opendash-theme/SKILL.md) or for a scoped technical request. Use the configured MCP or REST connection first for a remote target. Local steps apply only to explicitly local work.
 
@@ -36,7 +36,7 @@ For portable themes use [typed references and separate optional starter data](re
 
 ### Optional local filesystem / CLI workflow
 1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 64` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
-2. Define `design_tokens`, `menus`, `options`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
+2. Omit `options`. Define `design_tokens`, `menus`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.
 3. Compose `template-part/header.html` and `template-part/footer.html` (prefer `"blocks"` format for Studio Mode 1 editability; **never** place `<!doctype>` or `<html>` in `template-part/*.html`).
 4. Author root templates (`index.html`, `page.html`, `single.html`, `archive.html`, `taxonomy.html`, `search.html`, `404.html`, plus CPT/taxonomy variants), optional `templates/plugins/<plugin_id>/*.html` or optional [Commerce HTML overrides](references/commerce-remote.md) (when customizing beyond built-in Core Commerce views + global `/assets/opendash-commerce.{css,js}` shell; see built-in `cms/crates/opendash-server/src/builtin_themes/opendash-storefront/`), and `page-layouts/*.html` (either pure MiniJinja with `{{ od_content() }}` / `{% extends %}` / `od_customer()` or with `<!-- od:layout {"key":"main"} -->` for Studio Mode 2 editing). Trusted templates can execute code. Never import unreviewed scripts, handlers or frames from a reference.
 5. Reuse the **`core/*` blocks** first (including `core/icon`, Bento 2D/Glass/Gradient/Video surfaces, editorial/mono typography, off-canvas drawer `core/menu`, marquee `core/logo-strip`, `1..6` slides `core/slider`, `core/{badge,stats,testimonial,feature-list,pricing-card,spec-list,toc,embed,countdown}`, `core/{product-list,product-categories,product-search,product-gallery,product-buy-box,cart-badge,mini-cart,related-products,product-reviews}`, `core/list` `query_mode: "manual"`, `core/html`, and `core/template-part`); create `blocks/<kebab-slug>/{block.json,render.html}` (up to `256` theme blocks, optional `blocks/<kebab-slug>/_helper.html` partials for `{% include %}`) only for bespoke visual sections. Keep the 25 context-bound core blocks out of `patterns/*.json`.
@@ -44,9 +44,9 @@ For portable themes use [typed references and separate optional starter data](re
 7. Extract & compile translations (`--l10n-extract` / `--l10n-compile`) if localizing strings.
 8. From the installed opendash-theme-authoring skill directory validate the theme folder or ZIP before previewing.
    ```bash
-   python3 scripts/check_theme_quality.py <theme_dir_or_zip>
+   python3 scripts/check_theme_quality.py THEME_DIR_OR_ZIP --zero-theme-options
    ```
-   And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
+   Replace `THEME_DIR_OR_ZIP` with the path. Add `--opendash-bin` with the binary path when available. For an existing theme with retained settings, run the compatibility check without `--zero-theme-options` and record the remaining fields.
 
 Before choosing plugin artwork, check [live folder icons and editability](references/remote-operations.md#folder-icons-and-editability). Check [responsive grids and transaction styles](references/commerce-remote.md#responsive-grids-and-transaction-styles) against the actual site. A catalog pin alone cannot establish these capabilities.
 

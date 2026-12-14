@@ -15,7 +15,7 @@ Catches common AI theme-generation pitfalls before or alongside `opendash check 
   `.gltf`/`.json`/`.webmanifest`/`.map` JSON syntax, SVG XSS sanitization, and binary polyglot rejection
 
 Usage:
-  python3 check_theme_quality.py <theme_dir_or_zip> [--opendash-bin <path>] [--json]
+  python3 check_theme_quality.py <theme_dir_or_zip> [--zero-theme-options] [--opendash-bin <path>] [--json]
   python3 check_theme_quality.py --self-test
 """
 
@@ -956,7 +956,9 @@ def _append_theme_cli_check(report: dict[str, object], target_path: Path, openda
         report["ok"] = False
 
 
-def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[str, object]:
+def check_theme_dir(
+    theme_dir: Path, opendash_bin: Path | None = None, *, zero_theme_options: bool = False
+) -> dict[str, object]:
     if not BUILTIN_CORE_BLOCKS:
         return {"ok": False, "theme_id": "", "theme_dir": str(theme_dir), "warnings": [],
                 "errors": ["Missing or invalid reviewed Core catalog (references/core-catalog.json)"]}
@@ -987,17 +989,17 @@ def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[s
                 }
                 _append_theme_cli_check(report, theme_dir, opendash_bin)
                 return report
-            report = _check_theme_dir_contents(staged)
+            report = _check_theme_dir_contents(staged, zero_theme_options=zero_theme_options)
         report["theme_dir"] = str(theme_dir)
         _append_theme_cli_check(report, theme_dir, opendash_bin)
         return report
 
-    report = _check_theme_dir_contents(theme_dir)
+    report = _check_theme_dir_contents(theme_dir, zero_theme_options=zero_theme_options)
     _append_theme_cli_check(report, theme_dir, opendash_bin)
     return report
 
 
-def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
+def _check_theme_dir_contents(theme_dir: Path, *, zero_theme_options: bool = False) -> dict[str, object]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -1012,6 +1014,9 @@ def _check_theme_dir_contents(theme_dir: Path) -> dict[str, object]:
 
     if not isinstance(manifest, dict):
         return {"ok": False, "theme_dir": str(theme_dir), "errors": ["theme.json must be a JSON object"], "warnings": []}
+
+    if zero_theme_options and manifest.get("options", []) != []:
+        errors.append("theme.json: zero Theme Options policy requires an omitted or empty options array")
 
     unknown_manifest = sorted(set(manifest.keys()) - MANIFEST_KEYS)
     if unknown_manifest:
@@ -1392,6 +1397,35 @@ class _SelfTests(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def test_zero_theme_options_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "src"
+            root.mkdir()
+            self._write_minimal_valid_theme(root)
+            path = root / "theme.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            self.assertTrue(check_theme_dir(root, zero_theme_options=True)["ok"])
+            manifest["options"] = []
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            self.assertTrue(check_theme_dir(root, zero_theme_options=True)["ok"])
+            for invalid in (None, {}, False, [{"type": "tab", "key": "group", "label": "Group"}]):
+                with self.subTest(options=invalid):
+                    path.write_text(json.dumps({**manifest, "options": invalid}), encoding="utf-8")
+                    self.assertFalse(check_theme_dir(root, zero_theme_options=True)["ok"])
+            manifest["options"] = [{"type": "text", "key": "notice", "label": "Notice"}]
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            archive = Path(tmp) / "sample.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                for item in root.rglob("*"):
+                    if item.is_file():
+                        zf.write(item, item.relative_to(root).as_posix())
+            for target in (root, archive):
+                with self.subTest(target=target.name):
+                    self.assertTrue(check_theme_dir(target)["ok"])
+                    result = check_theme_dir(target, zero_theme_options=True)
+                    self.assertFalse(result["ok"])
+                    self.assertTrue(any("zero Theme Options" in error for error in result["errors"]))
+
     def test_valid_theme_passes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1668,6 +1702,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate an OpenDash Theme V1 folder or .zip archive.")
     parser.add_argument("theme_dir", nargs="?", help="Path to theme directory or .zip archive.")
     parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check theme`.")
+    parser.add_argument("--zero-theme-options", action="store_true",
+                        help="Require omitted or empty top-level theme.json options.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")
     parser.add_argument("--self-test", action="store_true", help="Run built-in unit tests.")
     args = parser.parse_args(argv)
@@ -1681,7 +1717,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("<theme_dir> or --self-test is required.")
 
     obin = Path(args.opendash_bin) if args.opendash_bin else None
-    report = check_theme_dir(Path(args.theme_dir), obin)
+    report = check_theme_dir(Path(args.theme_dir), obin, zero_theme_options=args.zero_theme_options)
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if report["ok"] else 1
 

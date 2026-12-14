@@ -5,6 +5,10 @@ Build and verify editable OpenDash themes through REST or HTTP MCP. Start with [
 1.4.0 is unreleased. No download or publication is required for local development.
 From a reviewed checkout, use the [kit guide](packages/opendash-theme-kit/README.md) for the seven entrypoints and installation safeguards.
 
+## Zero Theme Options
+
+Follow the [Core-first editing map](skills/opendash-theme-design/references/core-first.md) for new themes. Keep content in CMS records and editable Core blocks. Check the manifest of a theme directory or ZIP with `python3 skills/opendash-theme-authoring/scripts/check_theme_quality.py THEME --zero-theme-options`. Check starter data, consumers and the connected site separately. Preserve existing settings outside an authorized migration.
+
 ## Optional site operations
 
 The [connected authoring guide](skills/opendash-theme-authoring/references/remote-operations.md#portable-content-and-static-audit) covers static audits and preview-bound starter imports. These contracts were introduced by [CMS #773](https://github.com/OpenDash-CMS/opendash-cms/pull/773) at `6692b9912239f408a2116229e3c4ca0e095d1cb3`. The catalog pin identifies block data only. Check each operation on the live host before use. Offline tests cover requests, tool discovery and unsupported hosts. Verify real write authority, installation, reinstallation and browser behavior separately in an authorized test environment.

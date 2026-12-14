@@ -24,7 +24,7 @@
 
 - **Mode 1 (`#/studio`):**
   - `Header` and `Footer` (when `part_formats: "blocks"`) render inside the Studio preview iframe with `0` console errors and `0` font CORS errors.
-  - Theme `options` declared in `theme.json` appear with clean labels/defaults and live-preview changes before saving.
+  - Verify zero declared Theme Options for new themes and the expected hidden or empty Studio menu. For retained settings, verify labels, defaults and preview behavior.
   - `design_tokens` overrides update `--od-*` variables live on the page.
 - **Mode 2 (Page / Template Visual Builder):**
   - Theme `patterns/*.json` appear in the Pattern Library with accurate titles/categories and insert cleanly.

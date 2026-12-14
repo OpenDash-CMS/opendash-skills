@@ -5,7 +5,7 @@ description: Start here to create, convert, redesign, extend, customize, audit, 
 
 # OpenDash theme workflow
 
-Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Deliver new themes with zero Theme Options. Preserve existing settings during maintenance unless migrating them is in scope. Verify replacements and document any explicitly requested exception.
 
 Accept ordinary language. A URL, authorized connection and goal are enough to begin. Never require a checkout, binary, shell or local site for remote work. Keep one short progress record. Load sibling documents as instructions for the current step. Do not recursively invoke this skill.
 

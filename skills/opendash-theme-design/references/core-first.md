@@ -1,6 +1,12 @@
 # Core-first editing map
 
-Start new themes with zero declared options and zero custom blocks. Keep existing data until a replacement has been verified. Count neither blocks nor options as a design objective. Keep the map with private project evidence, outside the theme and any public kit.
+## Zero Theme Options
+
+Deliver new themes with zero Theme Options and start with zero custom blocks. Omit `theme.json` → `options`, leave `theme.options` out of starter Blueprints and skip theme option writes over REST and MCP. Keep the map with private project evidence, outside the theme and public kit.
+
+This rule covers theme preferences. Keep design tokens, site settings, menu slots, content fields, block props and their select choices intact. Avoid moving preferences into hardcoded page copy, scripts, new settings panels or a separate part for every field.
+
+When the owner explicitly requests an exception, record the consumer, missing capability, fallback and test. If a requested behavior has no supported implementation, explain the gap and offer a simpler design. Preserve existing behavior until the owner agrees to change it.
 
 ## Plan each section before authoring
 
@@ -13,12 +19,24 @@ Start new themes with zero declared options and zero custom blocks. Keep existin
 1. Use live REST or MCP discovery to check allowed contexts, children, fields and bindings. Offline catalog membership alone cannot authorize placement. Record unsupported, inaccessible and untested separately. Do not infer a capability from its name.
 2. Try a single Core block, then composition with layout blocks. Use a pattern for reusable starting layouts and a template part for shared content edited in one place. Keep route logic in templates, preserve the editable region and use scoped CSS and design tokens for presentation.
 3. Put copy, images, links and reorderable sections in Builder. Use CMS records for menus, forms, products, editorial entries and taxonomies. Object-specific metadata belongs to fields on that object. Keep semantic labels and accessibility descriptions with their controls. Use JavaScript for interactions with accessible fallbacks. Avoid injecting duplicate content or building sections in scripts.
-4. Allow a theme option only for a site-wide presentation preference with named consumers, a useful default and no existing setting, token, field, part or block that serves it. Record why each alternative failed. Never create a tab per section or duplicate records in a repeater. A low field count does not waive review.
+4. When data varies by route, use native context and bindings first. A small template condition may select an editable composition for each distinct case. For example, use a curated List for related posts, Accordion items for shared questions, and the taxonomy description for archive copy. Preserve selection order, exclusions and empty states.
 5. Use a custom block only after documenting an actual capability gap, failed Core composition, editor behavior, portable defaults, fallback and reproduction. A plugin needs its own authorization. Report reusable CMS gaps separately.
+
+## Decide whether a template part earns its place
+
+Keep a section in its parent when both share one editing surface and lifecycle. Extract a part for shared edits, an independent editor target, a distinct context or a necessary template boundary. A single caller can justify a part. A wrapper that only forwards to another part is a merge candidate when the parent can preserve its semantics, CSS hooks and accessibility.
+
+For a review, trace `od_part` and `core/template-part` through both source and effective documents. Count unique part keys separately from page templates and inherited targets. Check conditional routes, localization, overrides, patterns and seed data before calling anything unused. Report missing evidence separately from confirmed dead code. Give the destination and constraints for each proposed merge.
 
 ## Before changing an existing theme
 
 Compare active theme, effective roots, parts, overrides, language, live versions and existing edits with source. Inventory every option including nested rows and consumers in templates, block renders and scripts. Preserve IDs, translations, URLs, media, order, filters, submitted fields and fallback behavior. A missing static match is a review item. Never drop values or reset an override automatically. Require a verified backup and a conditional inverse for each write. Defer unsafe changes.
+
+## Verify zero options
+
+- For a local directory or archive run `python3 skills/opendash-theme-authoring/scripts/check_theme_quality.py THEME --zero-theme-options` from the Skills checkout. This checks the manifest only for the zero-options rule. The normal compatibility check remains available for existing packages.
+- For remote work inspect the actual manifest and available option schema through discovered tools. Verify zero declared fields and groups. Check the Studio menu or empty state if accessible. Missing permissions or an empty values object alone cannot establish zero declarations.
+- Inspect templates, effective Builder documents, block renders, scripts and starter data for stale `options.*`, `od_option`, option-bound links and writes. Distinguish site settings from theme options. Verify the replacement editing surface and public output. Report retained legacy fields or an approved exception explicitly.
 
 ## Handoff
 

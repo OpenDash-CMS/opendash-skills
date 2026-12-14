@@ -5,7 +5,7 @@ description: Verify readiness, hand off a portable OpenDash theme ZIP or coordin
 
 # Release an OpenDash theme or website
 
-Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Deliver new themes with zero Theme Options. Preserve existing settings during maintenance unless migrating them is in scope. Verify replacements and document any explicitly requested exception.
 
 Start read-only. Identify the requested output and exact action. A distributed theme and a populated site require separate reports even if based on one design. Use the [handoff records](references/handoff.md).
 
@@ -20,7 +20,7 @@ Keep a portable starter Blueprint outside the ZIP. Treat [starter preview and ap
 
 ## Portable theme
 
-Build from reviewed theme sources only. Inspect the manifest, templates, parts, patterns, assets, translations and optional code. Exclude real content, backups, databases, runtime state, credentials, local configuration, private references and unlicensed assets. Inspect nested files and reject symlinks or unsafe paths. Include redistribution rights, required CMS version, dependencies, licenses and setup instructions.
+Verify zero Theme Options on the deliverable and starter using the editing map. Record any authorized exceptions separately. Build from reviewed theme sources only. Inspect the manifest, templates, parts, patterns, assets, translations and optional code. Exclude real content, backups, databases, runtime state, credentials, local configuration, private references and unlicensed assets. Inspect nested files and reject symlinks or unsafe paths. Include redistribution rights, required CMS version, dependencies, licenses and setup instructions.
 
 Where authorized local tools exist use `opendash check theme <dir>` and `opendash pack theme <dir> --out <archive.zip>`. Remote file reads alone do not create an archive. If packaging or clean installation is unavailable, hand off a source inventory with BLOCKED status. No invented export API.
 
