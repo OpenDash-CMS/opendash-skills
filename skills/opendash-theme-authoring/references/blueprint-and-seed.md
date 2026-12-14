@@ -35,7 +35,7 @@ This optional `starter.json` creates a draft page for a site with two existing p
     "content_type": "page", "slug": "collection", "title": "Collection", "status": "draft",
     "builder_blocks": [{
       "block_id": "core/list", "id": "featured",
-      "props": {"query_mode": "manual", "include_ids": ["$product:vase", "$product:bowl"]}
+      "props": {"query_mode": "manual", "pagination_mode": "none", "include_ids": ["$product:vase", "$product:bowl"]}
     }]
   }]
 }
