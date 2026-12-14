@@ -37,7 +37,7 @@ Apply the [browser checklist](visual-qa-checklist.md). Runner success covers its
 Include the [role of each list](../../opendash-theme-design/references/core-first.md#list-pagination) in navigation evidence. Check each section separately on the public page after saving. A clean preview or a passing screenshot run alone cannot confirm this behavior.
 
 1. For a dynamic recommendation, use a fixture with more eligible entries than the limit after exclusions. Check the count and destinations, including exclusion of the current entry when requested. Check the rendered markup for unintended page links, even if hidden by CSS. For curated lists, check the chosen order.
-2. For primary results, follow a page link when more results exist. Verify that the items change and the query, filters and locale survive. On mixed pages, also test any carousel without changing the main page.
+2. For primary results, follow a page link when more results exist. Verify that the items change and the query, filters and locale survive. Check for duplicate controls and overlapping hit areas. Use a real click or tap. Keep filter links and carousel controls separate from the pager. Confirm that a single page has no redundant page selector.
 3. Repeat on desktop and mobile. Record the route, list, limit, evidence and any untested cases. If the available data fits on one page, mark the multi-page behavior unverified until it can be exercised on an authorized fixture.
 
 ## Folder and lifecycle evidence

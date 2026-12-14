@@ -31,7 +31,7 @@ Record the purpose of each list in the section map. Decide per block, even when 
 | Related articles, latest news, featured items and product recommendations | Show a bounded selection without page numbers or previous and next page links. Keep any intentional carousel controls. |
 | Primary archive, category, search results or shop catalog | Preserve the route’s paging or approved way to reach additional results. Keep filters and search terms when changing pages. |
 
-Check the live block schema. For a supporting `core/list`, set `pagination_mode` to `none` when supported. A limit alone only sets the page size for a paginated query. Manual selections can suppress paging automatically. Recheck when switching query modes. Use each block’s own controls and avoid CSS or JavaScript that hides navigation globally.
+Check the live block schema. For a supporting `core/list`, set `pagination_mode` to `none` when supported. A limit alone only sets the page size for a paginated query. Manual selections can suppress paging automatically. Recheck when switching query modes. Use each block’s own controls and avoid CSS or JavaScript that hides navigation globally. When styling an existing pager, target that pager specifically. A nearby navigation element may belong to filters or breadcrumbs.
 
 Inspect the effective Builder document alongside the source template, shared parts and portable starter data. Test the public route with more matching entries than the limit. Preview can omit pagination.
 
