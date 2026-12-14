@@ -5,7 +5,7 @@ description: Analyze a brief, brand, website, screenshot, Stitch export, HTML, F
 
 # Design an editable OpenDash theme
 
-Use the [Core-first editing map](references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+Use the [Core-first editing map](references/core-first.md) for each section. Deliver new themes with zero Theme Options. Preserve existing settings during maintenance unless migrating them is in scope. Verify replacements and document any explicitly requested exception.
 
 Work read-only. Return a design brief to the caller. Never create content or change the site during design.
 
@@ -25,7 +25,7 @@ If a source is inaccessible, request a safe export and continue with available e
 1. List routes and assign each to a page, archive, detail, system flow or shared part. Include empty, loading, error, long text and missing media behavior.
 2. Define semantic colors, heading/body type, spacing, radius and shadows in theme tokens. Specify focus, contrast, responsive scale and image ratios. Keep visible text editable.
 3. For each section record source, component ID, data binding, editing surface, reason, small-screen layout, fallback and gap. Confirm the live schema, allowed children and context with [authoring](../opendash-theme-authoring/SKILL.md). Mark unconfirmed candidates pending.
-4. Prefer a Core block → composition → reusable pattern → template or shared part → options/custom fields → custom theme block → plugin. Explain the missing capability before escalating. Use site data for records, theme settings for presentation, Builder for reorderable sections and templates for repeatable route structure.
+4. Start with CMS records and Core blocks. Compose blocks in their parent before adding patterns or shared parts. Use design tokens and scoped CSS for presentation. Explain any capability gap before proposing a custom block or plugin.
 5. Hand back the brief, editing map, unresolved decisions, Home acceptance criteria and asset rights. Flag missing capabilities separately from design preferences.
 
 ## Example — small ceramics store

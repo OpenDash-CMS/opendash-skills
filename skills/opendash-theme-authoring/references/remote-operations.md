@@ -102,7 +102,7 @@ The alternative MCP write_theme_file arguments are slug, path and content. Its c
 
 ## State and recovery
 
-- Keep manifest design_tokens separate from global overrides. Resolve theme options and menu slots from actual configuration. Preserve unrelated values and version. Read template source_token and preserve Studio edits. If a version or current values cannot be obtained, do not invent them.
+- Keep manifest design_tokens separate from global overrides. Resolve menu slots from live configuration. Skip theme option writes for new themes. Read existing options before a migration. Preserve unrelated values and version. Read template source_token and preserve Studio edits. If a version or current values cannot be obtained, do not invent them.
 - Use outline → preview → scoped patch → preview with current version, stable node IDs and supported ops. Builder saves and immediate content types may be public immediately. For draft_publish entries keep draft and publish separate. Use actual media IDs and alternative text. Keep demo data outside theme files.
 - On 401 preserve the draft privately and renew the connection. On 403 stop that operation. On 409/412/428 re-read, compare and reconcile before any new write. Never remove preconditions to force success. On timeout inspect state first. On validation errors keep diagnostic paths and correct the smallest affected input.
 - For icons page through revision and cursor, restart on stale revision and verify the final name. For fields match context, nesting and flags before selecting a variant. For Commerce require active IDs and a valid context. See [Commerce](commerce-remote.md) and [field examples](remote-site-assembly.md). Never apply demo blueprints to production.

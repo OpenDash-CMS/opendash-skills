@@ -84,7 +84,7 @@
 | `assets` | No* | Allowlisted `assets/...` paths (auto-discovered for folder themes; explicitly populated on pack) |
 | `styles` | No | Enqueued stylesheets (max `256`, `{ handle, src, media? }`) injected by `{{ od_head() }}` |
 | `scripts` | No | Enqueued scripts (max `256`, `{ handle, src, location?: "head"\|"footer", strategy?: "defer"\|"async"\|"blocking", module?: bool }`) |
-| `options` | No | Array of Unified `FieldSpec` items exposed in **Customize Studio → Options** |
+| `options` | No | Omit for new themes. Existing themes may declare Unified `FieldSpec` items for Studio. Preserve their values during maintenance. |
 | `menus` | No | Array of menu slot keys (`["primary", "footer_links"]`) or slot descriptor objects |
 | `declarations` | No | `{ content_types, taxonomy_definitions, field_groups }` registered while theme is active (data preserved on switch!) |
 | `field_groups` | No | Optional top-level field group declarations |

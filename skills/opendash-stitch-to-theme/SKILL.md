@@ -5,7 +5,7 @@ description: Import a Google Stitch project, selected screens or Stitch HTML exp
 
 # Import Google Stitch
 
-Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Deliver new themes with zero Theme Options. Preserve existing settings during maintenance unless migrating them is in scope. Verify replacements and document any explicitly requested exception.
 
 1. Read [extraction rules](references/stitch-extraction-rules.md). Use available Stitch tools read-only on authorized screens. If unavailable, request HTML or screenshots. Keep credentials and signed links out of files and reports.
 2. Inspect HTML as text only. With local tools optionally run `python3 scripts/audit_stitch_html.py --html <export> --json` from this skill. The [analyzer](scripts/audit_stitch_html.py) provides hints, never security clearance. Drop unreviewed scripts, event handlers, frames, tracking and executable links. Record selected screens, viewport, reviewed copy, visual tokens, responsive gaps and permitted assets.

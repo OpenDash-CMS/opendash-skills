@@ -3,8 +3,8 @@
 ## 1. Core Invariant: Never Hardcode Demo Content Into Theme Templates
 
 OpenDash preserves user content across theme switches. A theme package (`themes/<slug>/`) must:
-- Render real CMS database content (`entry`, `entries`, `menus`, `options`, `term`).
-- Degrade cleanly on a fresh/empty database (no broken image tags, no crashes when an optional menu or `entry_ref` option is unset).
+- Render real CMS database content (`entry`, `entries`, `menus`, `term`).
+- Degrade cleanly on a fresh/empty database (no broken image tags, no crashes when an optional menu or selected entry is unset).
 - Ship Stitch demo content, sample media, navigation menus, and contact forms in a **separate** `blueprint.json` (`SiteBlueprintV1`).
 
 Inspect the live blueprint JSON Schema on any host via `opendash schema blueprint`, MCP `schema_get` (`kind: "blueprint"`), or MCP resource `opendash://schemas/blueprint`.
@@ -15,7 +15,7 @@ Inspect the live blueprint JSON Schema on any host via `opendash schema blueprin
 
 **Theme only.** Install a reviewed theme ZIP using the existing lifecycle. Activate only when authorized. Stop here for an existing site that needs presentation alone. Keep starter JSON separate from theme files. The larger general-purpose example below can change settings and is unsuitable for starter import.
 
-**Portable content.** Use whole values only in matching schema fields, including nested groups, repeaters, Builder props, product and entry fields, and declared theme options. Read the live schema first.
+**Portable content.** Use whole values only in matching schema fields, including nested groups, repeaters, Builder props, product and entry fields, and previously declared theme options when maintaining an existing site. Omit `theme.options` for new themes. Read the live schema first.
 
 | Value | Destination | Stored value |
 | --- | --- | --- |
@@ -59,9 +59,6 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
   },
   "theme": {
     "activate": "folder:acme-theme",
-    "options": {
-      "cta_link": { "url": "/contact", "label": "Start a Project", "new_tab": false, "nofollow": false }
-    },
     "design_tokens_override": {
       "colors": {
         "primary": "#0f766e"
