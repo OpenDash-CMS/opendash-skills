@@ -45,3 +45,5 @@ For portable themes use [typed references and separate optional starter data](re
    python3 scripts/check_theme_quality.py <theme_dir_or_zip>
    ```
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
+
+Before choosing plugin artwork, check [live folder icons and editability](references/remote-operations.md#folder-icons-and-editability). Check [responsive grids and transaction styles](references/commerce-remote.md#responsive-grids-and-transaction-styles) against the actual site. A catalog pin alone cannot establish these capabilities.
