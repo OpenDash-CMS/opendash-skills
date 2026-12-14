@@ -257,77 +257,30 @@ COMMERCE_OVERRIDE_SLUGS = {
     "download-claim.html",
 }
 
-BUILTIN_CORE_BLOCKS = {
-    "core/accordion",
-    "core/accordion-item",
-    "core/archive-description",
-    "core/archive-featured-image",
-    "core/archive-loop",
-    "core/archive-pagination",
-    "core/archive-title",
-    "core/badge",
-    "core/banner",
-    "core/breadcrumbs",
-    "core/button",
-    "core/card",
-    "core/cart-badge",
-    "core/column",
-    "core/contact-form",
-    "core/countdown",
-    "core/divider",
-    "core/embed",
-    "core/entry-content",
-    "core/entry-excerpt",
-    "core/entry-featured-image",
-    "core/entry-field",
-    "core/entry-meta",
-    "core/entry-nav",
-    "core/entry-related",
-    "core/entry-terms",
-    "core/entry-title",
-    "core/feature-list",
-    "core/gallery",
-    "core/heading",
-    "core/html",
-    "core/icon",
-    "core/image",
-    "core/language-switcher",
-    "core/list",
-    "core/logo-strip",
-    "core/loop-item",
-    "core/menu",
-    "core/mini-cart",
-    "core/pattern-ref",
-    "core/popup",
-    "core/pricing-card",
-    "core/product-buy-box",
-    "core/product-categories",
-    "core/product-gallery",
-    "core/product-list",
-    "core/product-reviews",
-    "core/product-search",
-    "core/related-products",
-    "core/row",
-    "core/search-form",
-    "core/search-results",
-    "core/section",
-    "core/site-brand",
-    "core/slide",
-    "core/slider",
-    "core/social-follow",
-    "core/social-share",
-    "core/spacer",
-    "core/spec-list",
-    "core/stack",
-    "core/stats",
-    "core/tab-panel",
-    "core/tabs",
-    "core/template-part",
-    "core/testimonial",
-    "core/text",
-    "core/toc",
-    "core/video",
-}
+def catalog_ids(path: Path) -> frozenset[str]:
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("Duplicate catalog key")
+        return result
+
+    catalog = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+    blocks = catalog.get("blocks") if isinstance(catalog, dict) else None
+    if not isinstance(blocks, dict) or not blocks:
+        raise ValueError("Missing block inventory")
+    for key, entry in blocks.items():
+        if (not re.fullmatch(r"core/[a-z0-9-]+", key) or not isinstance(entry, dict)
+                or any(not isinstance(entry.get(section), dict) or entry[section].get("id") != key
+                       for section in ("manifest", "schema"))):
+            raise ValueError("Inconsistent Core block ID")
+    return frozenset(blocks)
+
+
+try:
+    BUILTIN_CORE_BLOCKS = catalog_ids(Path(__file__).resolve().parents[1] / "references/core-catalog.json")
+except (OSError, ValueError, RecursionError):
+    BUILTIN_CORE_BLOCKS = frozenset()
+
 
 LEGACY_CORE_BLOCK_ALIASES = {
     "core/product-grid": "core/product-list",
@@ -1004,6 +957,9 @@ def _append_theme_cli_check(report: dict[str, object], target_path: Path, openda
 
 
 def check_theme_dir(theme_dir: Path, opendash_bin: Path | None = None) -> dict[str, object]:
+    if not BUILTIN_CORE_BLOCKS:
+        return {"ok": False, "theme_id": "", "theme_dir": str(theme_dir), "warnings": [],
+                "errors": ["Missing or invalid reviewed Core catalog (references/core-catalog.json)"]}
     if theme_dir.is_file():
         if theme_dir.suffix.lower() != ".zip":
             report: dict[str, object] = {

@@ -29,3 +29,26 @@ class Offline(unittest.TestCase):
         self.assertIn("read-only", remote)
         for retired in ("Commerce layouts", "Store styles", "Export the JSON sources"):
             self.assertNotIn(retired, remote)
+
+    def test_catalog_parity(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        root = Path(__file__).resolve().parents[1] / "skills/opendash-theme-authoring"
+        sys.path.insert(0, str(root / "scripts"))
+        import check_theme_quality as quality
+        blocks = json.loads((root / "references/core-catalog.json").read_text())["blocks"]
+        self.assertEqual(quality.BUILTIN_CORE_BLOCKS, set(blocks))
+        self.assertIn("core/term-list", quality.BUILTIN_CORE_BLOCKS)
+        self.assertIn(quality.LEGACY_CORE_BLOCK_ALIASES["core/product-grid"], blocks)
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "catalog.json"
+            for invalid in ("{}", "[]", '{"blocks":{},"blocks":{}}',
+                            json.dumps({"blocks": {"core/missing": blocks["core/term-list"]}})):
+                file.write_text(invalid)
+                with self.assertRaises(ValueError):
+                    quality.catalog_ids(file)
+            with patch.object(quality, "BUILTIN_CORE_BLOCKS", frozenset()):
+                result = quality.check_theme_dir(Path(directory))
+                self.assertFalse(result["ok"])
+                self.assertIn("catalog", result["errors"][0])
