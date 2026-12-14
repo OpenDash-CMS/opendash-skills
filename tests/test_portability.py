@@ -343,3 +343,60 @@ class IconEvidence(unittest.TestCase):
         self.page["plugin_icons_partial"] = 0
         with self.assertRaises(ValueError):
             icon_summary(self.send, "mcp", "sample-folder")
+
+class PagedEvidence(unittest.TestCase):
+    def test_paginated_inventory(self):
+        base = dict(check="source", target="index")
+        rows = [dict(row_type="target", data=dict(
+            base, kind="layout", canonical_target_key="index", region_key="main",
+            outside_region=False, block_count=513, opaque=False))]
+        for i in range(513):
+            path = "blocks[499].children[0]" if i == 500 else f"blocks[{i}]"
+            rows.append(dict(row_type="block", data=dict(
+                base, path=path, named=True, protected_descendant=False, opaque=False,
+                block_type="core/image", inherited_policy="none", local_policy="none",
+                effective_policy="none")))
+            if i >= 387:
+                rows.append(dict(row_type="reference", data=dict(
+                    base, block_path=path, path=path+".props.image", kind="media")))
+
+        def fetch(page):
+            i = 614 if page else 0
+            return dict(status="pass", truncated=False, editability=dict(
+                snapshot="a"*64, version=2, start=i, rows=rows[i:640 if i else 614],
+                scanned=dict(targets=1, blocks=513, references=126),
+                next_cursor=None if i else "second", scan_interrupted=False))
+
+        data = client["collect_inventory"](fetch)
+        summary = client["summarize_editability"](data)
+        self.assertEqual(summary["coverage"], "complete")
+        self.assertEqual(summary["named"], 513)
+        self.assertEqual(summary["references_by_kind"]["media"], 126)
+        for key, value in [("snapshot", "b"*64), ("start", 615), ("next_cursor", "second")]:
+            def changed(page):
+                result = fetch(page)
+                if page:
+                    result["editability"][key] = value
+                return result
+            with self.assertRaises(ValueError):
+                client["collect_inventory"](changed)
+
+    def test_batch_boundary(self):
+        def fetch(page):
+            start = int(page.get("cursor", 0))
+            target = dict(check="source", target=f"page-{start}", kind="layout",
+                          canonical_target_key=None, region_key=None, outside_region=False,
+                          opaque=False, block_count=0)
+            return dict(status="pass", truncated=False, editability=dict(
+                snapshot="c" * 64, version=2, start=start,
+                rows=[dict(row_type="target", data=target)],
+                scanned=dict(targets=9, blocks=0, references=0),
+                next_cursor=str(start+1) if start<8 else None, scan_interrupted=False))
+
+        partial = client["collect_inventory"](fetch)
+        self.assertEqual(partial["status"], "review")
+        self.assertTrue(partial["truncated"])
+        self.assertEqual(partial["editability"]["omitted"]["targets"], 1)
+        complete = client["collect_inventory"](fetch, lambda position: position == 8)
+        self.assertEqual(complete["status"], "pass")
+        self.assertEqual(len(complete["editability"]["targets"]), 9)
