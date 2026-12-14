@@ -57,6 +57,8 @@ Every tested surface must pass at all 4 default viewports (`1440×900`, `1024×7
 - `0` JS `pageerror` exceptions, `0` `console.error` messages, and `0` CSP violations.
 - `0` unexpected external HTTP(S) requests (confirming all fonts, icons, styles, and media are self-hosted).
 
+Check [list navigation](references/verification-matrix.md#list-navigation) on public desktop and mobile routes. Confirm supporting lists have no pager and primary results remain reachable.
+
 ### 3. Stitch Visual Comparison, Customer Isolation & Studio Round-Trip
 Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens (delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).

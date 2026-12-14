@@ -22,6 +22,19 @@ When the owner explicitly requests an exception, record the consumer, missing ca
 4. When data varies by route, use native context and bindings first. A small template condition may select an editable composition for each distinct case. For example, use a curated List for related posts, Accordion items for shared questions, and the taxonomy description for archive copy. Preserve selection order, exclusions and empty states.
 5. Use a custom block only after documenting an actual capability gap, failed Core composition, editor behavior, portable defaults, fallback and reproduction. A plugin needs its own authorization. Report reusable CMS gaps separately.
 
+## List pagination
+
+Record the purpose of each list in the section map. Decide per block, even when a route has both a catalog and featured products.
+
+| Purpose | Navigation |
+| --- | --- |
+| Related articles, latest news, featured items and product recommendations | Show a bounded selection without page numbers or previous and next page links. Keep any intentional carousel controls. |
+| Primary archive, category, search results or shop catalog | Preserve the route’s paging or approved way to reach additional results. Keep filters and search terms when changing pages. |
+
+Check the live block schema. For a supporting `core/list`, set `pagination_mode` to `none` when supported. A limit alone only sets the page size for a paginated query. Manual selections can suppress paging automatically. Recheck when switching query modes. Use each block’s own controls and avoid CSS or JavaScript that hides navigation globally. When styling an existing pager, target that pager specifically. A nearby navigation element may belong to filters or breadcrumbs.
+
+Inspect the effective Builder document alongside the source template, shared parts and portable starter data. Test the public route with more matching entries than the limit. Preview can omit pagination.
+
 ## Decide whether a template part earns its place
 
 Keep a section in its parent when both share one editing surface and lifecycle. Extract a part for shared edits, an independent editor target, a distinct context or a necessary template boundary. A single caller can justify a part. A wrapper that only forwards to another part is a merge candidate when the parent can preserve its semantics, CSS hooks and accessibility.
