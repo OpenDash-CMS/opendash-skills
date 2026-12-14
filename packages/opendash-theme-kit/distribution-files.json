@@ -30,6 +30,7 @@
   "skills/opendash-theme-authoring/scripts/sync_contract_check.py",
   "skills/opendash-theme-design/SKILL.md",
   "skills/opendash-theme-design/agents/openai.yaml",
+  "skills/opendash-theme-design/references/core-first.md",
   "skills/opendash-theme-qa/SKILL.md",
   "skills/opendash-theme-qa/references/verification-matrix.md",
   "skills/opendash-theme-qa/references/visual-qa-checklist.md",

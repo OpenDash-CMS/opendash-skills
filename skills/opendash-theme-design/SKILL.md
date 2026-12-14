@@ -5,6 +5,8 @@ description: Analyze a brief, brand, website, screenshot, Stitch export, HTML, F
 
 # Design an editable OpenDash theme
 
+Use the [Core-first editing map](references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+
 Work read-only. Return a design brief to the caller. Never create content or change the site during design.
 
 ## Collect only relevant inputs

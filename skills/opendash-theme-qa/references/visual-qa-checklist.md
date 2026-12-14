@@ -30,7 +30,9 @@
   - Theme `patterns/*.json` appear in the Pattern Library with accurate titles/categories and insert cleanly.
   - Custom `blocks/<slug>/` appear in the Block Inserter, render default props immediately on insert, and persist edits across Save + reload.
 
-## Commerce transaction layouts
+## Core transaction pages
+
+Verify built-in pages, HTML and CSS overrides and the read-only precedence of existing localized and shared JSON. Confirm no new transaction configuration is required.
 
 Check /cart, /checkout, /order-received, /orders/lookup, /account, /account/orders and /downloads/claim. Verify the correct final route and components at all four widths. Test two independent product pickers, stock and discount transitions, keyboard navigation, private cache headers and anonymous versus authenticated visibility. Keep receipt and download credentials out of screenshots and logs.
 
