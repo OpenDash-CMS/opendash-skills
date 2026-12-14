@@ -5,6 +5,8 @@ description: Verifies OpenDash CMS themes in a real browser across Desktop, Tabl
 
 # OpenDash Theme Visual & Studio QA (`opendash-theme-qa`)
 
+Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+
 Start with the [verification matrix](references/verification-matrix.md) and optional [report tool](scripts/verification.py). Keep technical and design evidence separate. Test writes only on confirmed isolated, authorized data. Otherwise mark them BLOCKED. Respect the parent workflow. For a read-only audit skip all writes, including edits, resets, seeding and test submissions. Report missing checks as NOT RUN or BLOCKED.
 
 Use this skill after authoring or modifying an OpenDash theme (especially conversions from Google Stitch) to verify responsive rendering, asset/CSP hygiene, Studio Mode 1 & Mode 2 compatibility, and visual fidelity in a real browser.
@@ -60,7 +62,7 @@ Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
 1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens (delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).
 2. **Override Awareness (`shadowed_by_studio_override`):** If template/part updates on disk do not appear on rendered routes, inspect Studio overrides. Preserve them. Only reset approved keys on a disposable site after backup and explicit permission.
 3. **Customer & Plugin Template Isolation (when `od_customer()` or `templates/plugins/` is used):** Verify guest vs authenticated `od_customer_session` states render distinctly with `Vary: Cookie` / no cross-user leakage and zero access to `/admin`.
-4. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, save an option tweak, and confirm public HTML updates.
+4. **OpenDash Studio Mode 1:** Open `#/studio`, verify `Header` / `Footer` parts and Theme `Options` preview cleanly without console/CORS errors, when options already exist, test a reversible edit on a disposable site and confirm public HTML updates. Verify the empty state when there are no options.
 5. **OpenDash Studio Mode 2:** Open a seeded page or template in the visual builder, insert or edit a theme/core block, save, reload, and verify `0` markup loss.
 6. **Commerce Storefront Gate (when `commerce` enabled / `templates/commerce/` overridden):** Verify `/shop`, `/products/<slug>`, `/cart`, `/checkout`, `/orders/lookup`, and `/account` maintain `0px` horizontal overflow (`390×844` and `320×568`), preserve `data-od-*` hooks and `AggregateRating` JSON-LD, and show approved product reviews without leaking `author_email` or `customer_id`.
 

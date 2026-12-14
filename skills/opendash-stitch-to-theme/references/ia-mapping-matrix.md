@@ -44,3 +44,7 @@ Follow strict **Reuse-First** ordering to keep themes lean and fully editable in
 | Brand colors, font stacks, border radii, container widths, shadows | `theme.json` → `design_tokens` (`colors`, `fonts`, `radii`, `spacing`, `shadows`) | Auto-compiled into singular `<style id="od-theme-tokens">:root { --od-{color,font,radius,spacing,shadow}-<key>: ... }</style>` (bridged to `--od-token-*`) and customizable via Studio / Blueprint `design_tokens_override`. |
 | Site-wide external CTA links, announcement badge, social URLs, footer attribution, featured entry ref | `theme.json` → `options` (`FieldSpec[]`) | Editable by non-technical site owners in **Customize Studio → Options** without touching templates. |
 | Sample articles, hero images, navigation items, taxonomy terms, demo contact forms | `blueprint.json` (`SiteBlueprintV1`) + `/api/v1/contact/forms*` | Keeps theme package reusable across sites, supports remote `media[].{media_id,data_base64}` + Contact Forms CRUD, and preserves user data across theme switches. |
+
+## Editing ownership
+
+Complete the [Core-first editing map](../../opendash-theme-design/references/core-first.md) before converting sections. Preserve site data and inherited overrides. Reuse built-in transaction pages with CSS or supported HTML overrides.

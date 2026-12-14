@@ -5,6 +5,8 @@ description: Verify readiness, hand off a portable OpenDash theme ZIP or coordin
 
 # Release an OpenDash theme or website
 
+Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Record evidence for any option or custom block and verify exceptions before handoff.
+
 Start read-only. Identify the requested output and exact action. A distributed theme and a populated site require separate reports even if based on one design. Use the [handoff records](references/handoff.md).
 
 ## Decide whether to proceed
