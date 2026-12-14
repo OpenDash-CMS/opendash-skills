@@ -47,3 +47,5 @@ For portable themes use [typed references and separate optional starter data](re
    And when the `opendash` binary is available, pass `--opendash-bin <path_to_opendash>`.
 
 Before choosing plugin artwork, check [live folder icons and editability](references/remote-operations.md#folder-icons-and-editability). Check [responsive grids and transaction styles](references/commerce-remote.md#responsive-grids-and-transaction-styles) against the actual site. A catalog pin alone cannot establish these capabilities.
+
+For a large audit, discover `x-inventory-page-version: 2` on the REST operation or `inventory_page` on the MCP tool. Request an empty inventory_page object first, then pass the exact next_cursor as its cursor on the same transport with unchanged inputs. The example checks every page against the snapshot, row order, block policies and reference totals. The default batch stops after eight pages or 4 MiB. For longer scans supply a continue_audit callback that confirms each new batch. Report partial coverage until the last page. Restart discovery on a stale snapshot. A static check cannot prove installation or browser behavior.

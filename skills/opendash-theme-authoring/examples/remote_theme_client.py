@@ -116,10 +116,15 @@ def run(recipe):
     print("PASS", transport, slug, "validated, seeded and previewed without activation", flush=True)
 
 
-def discover(send, transport):
+def discover(send, transport, paging=None):
     """Read the selected transport. Discovery alone never proves permission."""
     if transport == "rest":
         paths = send("/api/v1/openapi.json")["paths"]
+        if paging is not None:
+            operation = paths.get("/api/v1/themes/{slug}/audit", {}).get("post") or {}
+            marker = operation.get("x-inventory-page-version")
+            _require(marker is None or marker == 2)
+            paging[transport] = marker == 2
         return {op: isinstance(paths.get("/api/v1/themes/{slug}/" + op, {}).get("post"), dict)
                 for op in ("audit", "starter")}
     if transport != "mcp":
@@ -128,6 +133,12 @@ def discover(send, transport):
     if "error" in reply:
         raise ValueError("MCP discovery failed")
     tools = reply["result"]["tools"]
+    if paging is not None:
+        options = [t["inputSchema"]["properties"].get("inventory_page")
+                   for t in tools if t.get("name") == "theme_audit"]
+        field = options[0] if len(options) == 1 else None
+        _require(field is None or field.get("type") == "object")
+        paging[transport] = field is not None
     available = {}
     for op in ("audit", "starter"):
         matches = [t for t in tools if t.get("name") == "theme_" + op]
@@ -147,7 +158,7 @@ def discover(send, transport):
 
 
 def portability(send, transport, op, slug, *, blueprint=None, revision=None,
-                apply=False, preview_token=None):
+                apply=False, preview_token=None, continue_audit=None):
     """Use only the dedicated operations. Never retry a mutation or change transports."""
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", slug) or op not in ("starter", "audit"):
         raise ValueError("Invalid theme or operation")
@@ -169,18 +180,25 @@ def portability(send, transport, op, slug, *, blueprint=None, revision=None,
         raise ValueError("Audit is read only")
     elif revision is not None:
         payload["revision_id"] = revision
-    if not discover(send, transport)[op]:
+    paging = {}
+    if not discover(send, transport, paging if op == "audit" else None)[op]:
         raise ValueError("Operation unavailable on this transport. No fallback.")
-    if transport == "rest":
-        result = send("/api/v1/themes/" + slug + "/" + op, payload)
-    else:
+    def fetch(page=None):
+        args = payload if page is None else dict(payload, inventory_page=page)
+        if transport == "rest":
+            return send("/api/v1/themes/" + slug + "/" + op, args)
         reply = send("/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                               "params": {"name": "theme_" + op,
-                                         "arguments": dict(payload, slug=slug)}})
+                                         "arguments": dict(args, slug=slug)}})
         if "error" in reply or reply["result"].get("isError") is not False:
             raise ValueError("MCP operation failed. Inspect the site before retrying.")
-        result = json.loads(reply["result"]["content"][0]["text"])
+        return json.loads(reply["result"]["content"][0]["text"])
+
+    result = collect_inventory(fetch, continue_audit) if paging.get(transport) else fetch()
     if op == "audit":
+        if not paging.get(transport) and "editability" in result:
+            _require(result["editability"].get("version") != 2)
+            summarize_editability(result)
         theme = result["theme"]
         if (result["schema_version"] != 1 or theme["theme_id"] != slug or not theme["digest"]
                 or (revision is not None and theme["revision_id"] != revision)
@@ -349,12 +367,84 @@ def icon_summary(send, transport, folder_slug):
     return _read_icons(send, transport, folder_slug)
 
 
+
+def collect_inventory(fetch, more=None):
+    """One explicit batch at a time. A partial result never counts as a pass."""
+    lists = dict(targets=[], blocks=[], references=[])
+    seen = set()
+    position = size = pages = 0
+    cursor = signature = target = block = None
+    left = 0
+    while True:
+        report = fetch({"cursor": cursor} if cursor else {})
+        inventory = report["editability"]
+        snapshot = inventory["snapshot"]
+        _require(type(snapshot) is str and re.fullmatch("[a-f0-9]{64}", snapshot))
+        counts = inventory["scanned"]
+        _require(set(counts) == set(lists) and all(type(n) is int and n >= 0 for n in counts.values()))
+        _require(inventory["version"] == 2 and type(inventory["start"]) is int
+                 and inventory["start"] == position and type(inventory["scan_interrupted"]) is bool)
+        base = {k: v for k, v in report.items() if k != "editability"}
+        current = (base, snapshot, counts, inventory["scan_interrupted"])
+        _require(signature is None or current == signature)
+        signature = current
+        length = len(json.dumps(report, ensure_ascii=False, separators=(",", ":")).encode())
+        _require(length <= 512 * 1024)
+        size += length
+        rows = inventory["rows"]
+        _require(type(rows) is list and len(rows) <= 1200)
+        batch = dict(targets=0, blocks=0, references=0)
+        for item in rows:
+            row, kind = item["data"], item["row_type"]
+            _require(kind in ("target", "block", "reference"))
+            key = row["check"], row["target"]
+            if kind == "target":
+                _require(left == 0 and type(row["block_count"]) is int and row["block_count"] >= 0)
+                left, target, block = row["block_count"], key, None
+            elif kind == "block":
+                _require(key == target and left > 0)
+                left -= 1
+                block = row["path"]
+            else:
+                _require(key == target and block is not None and row["block_path"] == block)
+            batch[kind + "s"] += 1
+            lists[kind + "s"].append(row)
+        _require(batch["targets"] <= 200 and max(batch.values()) <= 500)
+        position += len(rows)
+        cursor = inventory["next_cursor"]
+        _require(all(len(lists[k]) <= counts[k] for k in lists))
+        if cursor is None:
+            _require(position == sum(counts.values()) and not left)
+            break
+        _require(rows and type(cursor) is str and 0 < len(cursor) < 256 and cursor not in seen
+                 and position < sum(counts.values()))
+        seen.add(cursor)
+        pages += 1
+        if pages >= 8 or size >= 4 * 1024 * 1024:
+            if more is None or not more(position):
+                break
+            size = pages = 0
+    interrupted = inventory["scan_interrupted"]
+    _require(not interrupted or base["truncated"] is True)
+    partial = interrupted or cursor is not None
+    if partial:
+        base["truncated"] = True
+        if base["status"] == "pass":
+            base["status"] = "review"
+    base["editability"] = dict(lists, version=2, snapshot=snapshot, scanned=counts,
+                               truncated=partial, next_cursor=cursor,
+                               omitted={k: counts[k] - len(lists[k]) for k in lists})
+    summarize_editability(base)
+    return base
+
+
 def summarize_editability(audit):
     """Only aggregate validated, retained observations. Never disclose labels or raw IDs."""
     if "editability" not in audit or (
         isinstance(audit["editability"], dict)
         and type(audit["editability"].get("version")) is int
         and audit["editability"]["version"] != 1
+        and not (audit["editability"]["version"] == 2 and "omitted" in audit["editability"])
     ):
         return dict(
             coverage="unsupported",
@@ -367,7 +457,7 @@ def summarize_editability(audit):
     _require(
         isinstance(data, dict)
         and type(data.get("version")) is int
-        and data["version"] == 1
+        and data["version"] in (1, 2)
     )
     cut = data["truncated"]
     _require(type(cut) is bool and (not cut or audit.get("truncated") is True))
@@ -379,7 +469,8 @@ def summarize_editability(audit):
             and 0 <= missing <= total
             and (not missing or cut)
             and isinstance(data[key], list)
-            and total - missing == len(data[key]) <= limit
+            and total - missing == len(data[key])
+            and (data["version"] == 2 or len(data[key]) <= limit)
         )
 
     def target(row):
