@@ -50,3 +50,11 @@ Include the [role of each list](../../opendash-theme-design/references/core-firs
 ## Reading routes
 
 For a populated site record the selected IDs, locale, version and actual paths privately. Open the Home Page in Studio, verify its sections and ensure a single page heading. Compare the public root with the approved design and check for duplicate shell or stale template content. For a blog, follow the menu and a Home CTA to the assigned archive, visit a category and an article, then return via breadcrumbs. Check navigation to a second page when present, the empty state, old paths with query strings, and unintended redirects. Test desktop and mobile, including the drawer. For a package without site-write authority, verify the unassigned fallback separately and mark site assignments untested.
+
+## Post-handoff Core block & CSS compatibility matrix
+
+Verify both existing template layouts and newly inserted Core blocks with all theme stylesheets active on an isolated test fixture (capture `NOT RUN` for any item omitted):
+
+- Insert a 3-column equal Row and a 7 / 5 `grid_12` Row inside both an entry page and a product template; verify computed column widths and track proportions at 1440, 820, and 390 px, and verify breakpoint thresholds at 767/768 px and 1023/1024 px.
+- Verify Stack responsive gaps across desktop, tablet, and mobile and per-side mobile Padding edits without altering desktop vertical rhythm or unselected edges.
+- Confirm single-step Undo restores inserted preset structures atomically and existing delivered pages render identically without horizontal overflow.
