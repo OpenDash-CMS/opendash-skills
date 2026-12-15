@@ -56,3 +56,7 @@ Compare active theme, effective roots, parts, overrides, language, live versions
 ## Handoff
 
 Update the same map with the implemented editing location, supported context, retained exceptions, readback and preview evidence. Test a real editor change on an authorized disposable fixture, save, reopen and restore. Compare mobile and desktop, empty states and keyboard interaction. Keep skipped checks explicit. Unexplained exceptions, stale sources, missing required checks and unresolved data loss risks block handoff. A valid package alone does not imply a verified site.
+
+## Page ownership
+
+For populated storefronts and service sites, keep the home sections in a Page Builder body. Use a landing layout with a single content outlet and shared header and footer. Keep the unassigned root usable through `index.html`. For a blog, assign a second Page to own its archive URL. Use the archive template for the post query, filters, cards, pagination and empty state. Keep category and tag contexts dynamic. Record who edits each surface. Preserve existing assignments unless migration is authorized. See the [Reading workflow](../../opendash-theme-authoring/references/remote-operations.md#homepage-and-posts-page).

@@ -34,6 +34,8 @@ For portable themes use [typed references and separate optional starter data](re
 
 ## Standard Authoring Procedure
 
+For populated sites, follow [Homepage and Posts page](references/remote-operations.md#homepage-and-posts-page) before approving Home. Preserve the current site settings during theme-only work.
+
 ### Optional local filesystem / CLI workflow
 1. Scaffold or create `themes/<slug>/` (`opendash new theme <slug>` when binary is built). Keep `<slug>` `<= 64` lowercase `kebab-case` characters (`[a-z0-9-]`) whenever shipping custom `blocks/`.
 2. Omit `options`. Define `design_tokens`, `menus`, `part_formats`, `part_editor`, `page_layouts`, `patterns`, `styles`, `scripts`, and optional `declarations` (CPTs, taxonomies, field groups) in `theme.json`.

@@ -9,6 +9,10 @@ From a reviewed checkout, use the [kit guide](packages/opendash-theme-kit/README
 
 Follow the [Core-first editing map](skills/opendash-theme-design/references/core-first.md) for new themes. Keep content in CMS records and editable Core blocks. Check the manifest of a theme directory or ZIP with `python3 skills/opendash-theme-authoring/scripts/check_theme_quality.py THEME --zero-theme-options`. Check starter data, consumers and the connected site separately. Preserve existing settings outside an authorized migration.
 
+## Reading settings
+
+For populated sites, use an editable Homepage and a separate Posts page for the blog archive. Follow the [assignment and migration procedure](skills/opendash-theme-authoring/references/remote-operations.md#homepage-and-posts-page) and [test both routes](skills/opendash-theme-qa/references/verification-matrix.md#reading-routes).
+
 ## List pagination
 
 Follow the [section rules](skills/opendash-theme-design/references/core-first.md#list-pagination) and [public navigation checks](skills/opendash-theme-qa/references/verification-matrix.md#list-navigation). Keep recommendations bounded and preserve paging for primary results.

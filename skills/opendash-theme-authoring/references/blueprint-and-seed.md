@@ -187,3 +187,7 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
    - Remote mode forbids `--assets-dir` and `media[].file`; provide `"media_id"` or `"data_base64"` + `"content_type"` (`image/png | image/jpeg | image/webp`) instead. `BlueprintApplyReport` returns mapped `media_ids` and `form_ids`.
    - Always preview with `dry_run: true` first before mutating a live database, and keep newly seeded pages on existing production sites as `"status": "draft"` unless the owner explicitly requests publishing demo pages.
    - Manage contact forms after initial seeding via MCP (`list_contact_forms`, `create_contact_form`, `update_contact_form`, `delete_contact_form`) or `/api/v1/contact/forms*` (`ETag: "vN"` / `If-Match`; explicit `id > 0` & `version >= 1` required; Bearer deletion of Google Sheets-backed forms returns `403`).
+
+## Reading assignments after import
+
+Use `reading.home_page_slug` for the Home Page and `page_layout_key` on its entry. Put editable sections in `builder_blocks` with portable references. Include a separate Page entry when a blog is in scope. The current Blueprint Reading contract only accepts the Home slug for assignment. After a permitted import, resolve the two local Page IDs and follow [Homepage and Posts page](remote-operations.md#homepage-and-posts-page) to assign the posts archive and confirm both URLs. Never ship source-site IDs or assume that creating the blog Page selected it.
