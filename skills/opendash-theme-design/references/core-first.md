@@ -60,3 +60,10 @@ Update the same map with the implemented editing location, supported context, re
 ## Page ownership
 
 For populated storefronts and service sites, keep the home sections in a Page Builder body. Use a landing layout with a single content outlet and shared header and footer. Keep the unassigned root usable through `index.html`. For a blog, assign a second Page to own its archive URL. Use the archive template for the post query, filters, cards, pagination and empty state. Keep category and tag contexts dynamic. Record who edits each surface. Preserve existing assignments unless migration is authorized. See the [Reading workflow](../../opendash-theme-authoring/references/remote-operations.md#homepage-and-posts-page).
+
+## Preserve Core block controls after handoff
+
+Customers expect to add, rearrange, and customize Core blocks in Studio after handoff without writing CSS. Never allow theme styles to flatten or lock Core Layout block controls across unrelated sections or user-inserted blocks:
+
+- Keep theme layout CSS scoped strictly to explicit theme-owned wrapper classes or template regions rather than broad structural selectors such as `.od-section`, `.od-row`, `.od-column`, or `.od-stack`.
+- Preserve Core Row equal-column counts, 12-column grid spans (such as 3 equal columns or 7 / 5), Stack gap direction/values, and Section vertical rhythm and per-side spacing when customers insert new blocks anywhere in templates or entry content.
