@@ -4,8 +4,8 @@
 
 ```text
 <slug>/
-├── manifest.json                      # Required: PluginManifest V1..V4 (<= 64 KiB)
-├── plugin.js                          # Boa ES2024 script entrypoint (XOR plugin.wasm; <= 2 MiB; schema >= 3)
+├── manifest.json                      # Required: PluginManifest schema 4 (<= 64 KiB)
+├── plugin.js                          # Boa ES2024 script entrypoint (XOR plugin.wasm; <= 2 MiB; schema 4)
 ├── plugin.wasm                        # OR isolated Wasmi Wasm binary (<= 2 MiB; opendash_run () -> i32)
 ├── README.md                          # Optional documentation (<= 10 MiB)
 ├── templates/
@@ -46,31 +46,31 @@
 | `id` | Yes | Package ID (`3..=64` `[a-z0-9-]`, no `_`, not `core`/`legacy`; **`<= 32`** if `blocks/` is non-empty) |
 | `version` | Yes | SemVer 2.0.0 string (`"1.0.0"`) |
 | `api_version` | Yes | Integer `1` |
-| `manifest_schema` | Yes | Integer `3` or `4` (schema `1`–`2` retired; explicit `3` or `4` required) |
-| `min_host_version` | Conditional | SemVer minimum host (`>= "0.1.0"`, or `>= "0.1.1"` for trash/restore/purge); **required** for schema `4`, v3 features, and private field grants |
+| `manifest_schema` | Yes | Integer `4` for JS and Wasm |
+| `min_host_version` | Yes | SemVer minimum host for every plugin. Lifecycle permissions require at least `0.1.1` and Commerce requires at least `0.2.0`. |
 | `text_domain` | No | Extension translation domain matching l10n catalog files |
 | `name` | Yes | Human display name (`1..=100` chars) |
 | `description` | No | Summary string (`<= 500` chars) |
 | `entrypoint` | No | `"plugin.js"` (schema `>= 3`) or `"plugin.wasm"` (defaults `"plugin.wasm"`) |
-| `permissions` | No | `PluginPermissions` object (27 allowlisted permission keys) |
-| `hooks` | No | Array of `HookEvent` strings or `{ "event": "...", "priority": 10 }` (`manifest_schema >= 4` for priority or custom `<ns>/<ev>`) |
-| `filters` | No | Array of `FilterEvent` strings (`filter:...`) or `{ "event": "...", "priority": 10 }` (requires `manifest_schema >= 3`; `4` for priority/custom) |
+| `permissions` | No | `PluginPermissions` object (26 allowlisted permission keys) |
+| `hooks` | No | Array of `HookEvent` strings or `{ "event": "...", "priority": 10 }` (`manifest_schema == 4` for priority or custom `<ns>/<ev>`) |
+| `filters` | No | Array of `FilterEvent` strings (`filter:...`) or `{ "event": "...", "priority": 10 }` (requires `manifest_schema == 4`; `4` for priority/custom) |
 | `hook_priority` | No | Integer default priority (`0` default) |
 | `actions` | No | Array of `{ id, title, required_role?: "admin"\|"editor", capabilities? }` |
-| `routes` | No | Up to `32` `ExtensionRouteDecl` entries (requires `manifest_schema >= 3`; `accepts_multipart` requires `4`) |
-| `render_cache` | No | `"by_route"` (default), `"global"`, or `"none"` (`!= "by_route"` requires `manifest_schema >= 3`) |
+| `routes` | No | Up to `32` `ExtensionRouteDecl` entries (requires `manifest_schema == 4`; `accepts_multipart` requires `4`) |
+| `render_cache` | No | `"by_route"` (default), `"global"`, or `"none"` (`!= "by_route"` requires `manifest_schema == 4`) |
 | `declarations` | No | `{ content_types, taxonomy_definitions, field_groups, options_pages }` (preserves site data on disable/uninstall) |
-| `editor_panels` | No | Up to `16` `action` or `metabox` panels (requires `manifest_schema >= 3`; `mode: "metabox"` also requires `min_host_version`) |
-| `settings_schema` | No | Array of Unified `FieldSpec` items (`type: "secret"` masks secrets; requires `manifest_schema >= 3`) |
-| `cron` | No | Up to `8` scheduled declarations `{ id, schedule, description? }` (requires `manifest_schema >= 3`) |
+| `editor_panels` | No | Up to `16` `action` or `metabox` panels (requires `manifest_schema == 4`; `mode: "metabox"` also requires `min_host_version`) |
+| `settings_schema` | No | Array of Unified `FieldSpec` items (`type: "secret"` masks secrets; requires `manifest_schema == 4`) |
+| `cron` | No | Up to `8` scheduled declarations `{ id, schedule, description? }` (requires `manifest_schema == 4`) |
 | `public_assets` | No | Schema **`4` ONLY**: allowlisted `assets/...` public paths served at `/plugins/<slug>/assets/...` (`<= 5` segments, 14 MIME exts, no `.svg`) |
-| `admin_extensions` | No | Requires `manifest_schema >= 3`: `{ schema_version: 1, columns?, dashboard_widgets?, admin_pages? }` |
+| `admin_extensions` | No | Requires `manifest_schema == 4`: `{ schema_version: 1, columns?, dashboard_widgets?, admin_pages? }` |
 | `field_groups` | No | Top-level sugar merged into `declarations.field_groups` (requires `>= 3`; **cannot** coexist with `declarations.field_groups`) |
 <!-- contract:plugin-manifest-fields:end -->
 
 ---
 
-## 3. `PluginPermissions` (`27` Canonical Keys)
+## 3. `PluginPermissions` (`26` Canonical Keys)
 
 <!-- contract:plugin-permissions-fields:start -->
 | Field | Type & Allowed Values |
@@ -79,29 +79,28 @@
 | `http` | Array containing only `"*"` or `"https://*"` (`manifest_schema == 4`, ports `80`/`443` only, SSRF-guarded; explicit URLs rejected — use `permissions.network`) |
 | `network` | Array of structured grants `{ scheme?: "http"\|"https", host, port?, methods?, path_prefix? }` |
 | `content_read` | Array of CPT keys or `["*"]` (empty forbids private/draft reads unless `content_read_all_public` grants public reads) |
-| `content_read_all_public` | Boolean (`manifest_schema >= 3`): grants reading published public entries across types |
+| `content_read_all_public` | Boolean (`manifest_schema == 4`): grants reading published public entries across types |
 | `content_write` | Array of CPT keys or `["*"]` for `od.content.save` |
-| `content_read_private` | Array of `{ content_type, field_keys }` (`manifest_schema >= 3` + `min_host_version`; `"*"` forbidden; requires base `content_read`) |
-| `content_write_private` | Array of `{ content_type, field_keys }` (`manifest_schema >= 3` + `min_host_version`; `"*"` forbidden; requires base `content_write`) |
-| `taxonomy_read` | Boolean (`manifest_schema >= 3`) for `od.taxonomy.list` |
-| `taxonomy_write` | Boolean (`manifest_schema >= 4`) for `od.taxonomy.{create,update,delete}` |
-| `media_read` | Boolean (`manifest_schema >= 3`) for `od.media.get` |
-| `media_write` | Boolean (`manifest_schema >= 4`) for `od.media.{upload,delete}` |
-| `site_options_read` | Boolean (`manifest_schema >= 3`) for `od.site.options` |
-| `plugin_settings_read` | Boolean (`manifest_schema >= 3`) for `od.settings.get` |
-| `plugin_secrets_read` | Array of `snake_case` keys matching `type: "secret"` in `settings_schema` (`manifest_schema >= 3`, `"*"` forbidden) |
-| `content_delete` | Array of CPT keys or `["*"]` for soft-trashing entries (`manifest_schema >= 3`) |
-| `content_trash_read` | Array of CPT keys or `["*"]` (`manifest_schema >= 3` + `min_host_version >= "0.1.1"`) |
-| `content_restore` | Array of CPT keys or `["*"]` (`manifest_schema >= 3` + `min_host_version >= "0.1.1"`; admin action isolated) |
-| `content_purge` | Array of CPT keys or `["*"]` (`manifest_schema >= 3` + `min_host_version >= "0.1.1"`; admin action isolated) |
+| `content_read_private` | Array of `{ content_type, field_keys }` (`manifest_schema == 4` + `min_host_version`; `"*"` forbidden; requires base `content_read`) |
+| `content_write_private` | Array of `{ content_type, field_keys }` (`manifest_schema == 4` + `min_host_version`; `"*"` forbidden; requires base `content_write`) |
+| `taxonomy_read` | Boolean (`manifest_schema == 4`) for `od.taxonomy.list` |
+| `taxonomy_write` | Boolean (`manifest_schema == 4`) for `od.taxonomy.{create,update,delete}` |
+| `media_read` | Boolean (`manifest_schema == 4`) for `od.media.get` |
+| `media_write` | Boolean (`manifest_schema == 4`) for `od.media.{upload,delete}` |
+| `site_options_read` | Boolean (`manifest_schema == 4`) for `od.site.options` |
+| `plugin_settings_read` | Boolean (`manifest_schema == 4`) for `od.settings.get` |
+| `plugin_secrets_read` | Array of `snake_case` keys matching `type: "secret"` in `settings_schema` (`manifest_schema == 4`, `"*"` forbidden) |
+| `content_delete` | Array of CPT keys or `["*"]` for soft-trashing entries (`manifest_schema == 4`) |
+| `content_trash_read` | Array of CPT keys or `["*"]` (`manifest_schema == 4` + `min_host_version >= "0.1.1"`) |
+| `content_restore` | Array of CPT keys or `["*"]` (`manifest_schema == 4` + `min_host_version >= "0.1.1"`; admin action isolated) |
+| `content_purge` | Array of CPT keys or `["*"]` (`manifest_schema == 4` + `min_host_version >= "0.1.1"`; admin action isolated) |
 | `mail_send` | Boolean for `od.mail.send` (blocked in Recovery Safe Mode) |
-| `customer_read` | Boolean (`manifest_schema >= 3`) for `od.customer.{get,getByEmail,list,verifyPassword}` |
-| `customer_write` | Boolean (`manifest_schema >= 3`) for `od.customer.{create,update,updateMeta}` |
-| `commerce_read` | Boolean (`manifest_schema >= 4` + `min_host_version >= "0.2.0"`) for `od.commerce.getOrder` |
-| `commerce_write` | Boolean (`manifest_schema >= 4` + `min_host_version >= "0.2.0"`) for `od.commerce.{markOrderPaid,updateFulfillment,addOrderNote}` (also satisfies `commerce_read`) |
-| `jobs_enqueue` | Boolean (`manifest_schema >= 4`) for persistent `od.jobs.{enqueue,status}` |
-| `custom_hooks_emit` | Up to `64` valid custom hook/filter patterns (`<ns>/<event>`, `<ns>/*`, `filter:<ns>/<event>`, `filter:<ns>/*`; `manifest_schema >= 4`) |
-| `render_trusted_html` | Boolean (default `true`; affects rendered template/fragment trust behavior) |
+| `customer_read` | Boolean (`manifest_schema == 4`) for `od.customer.{get,getByEmail,list,verifyPassword}` |
+| `customer_write` | Boolean (`manifest_schema == 4`) for `od.customer.{create,update,updateMeta}` |
+| `commerce_read` | Boolean (`manifest_schema == 4` + `min_host_version >= "0.2.0"`) for `od.commerce.getOrder` |
+| `commerce_write` | Boolean (`manifest_schema == 4` + `min_host_version >= "0.2.0"`) for `od.commerce.{markOrderPaid,updateFulfillment,addOrderNote}` (also satisfies `commerce_read`) |
+| `jobs_enqueue` | Boolean (`manifest_schema == 4`) for persistent `od.jobs.{enqueue,status}` |
+| `custom_hooks_emit` | Up to `64` valid custom hook/filter patterns (`<ns>/<event>`, `<ns>/*`, `filter:<ns>/<event>`, `filter:<ns>/*`; `manifest_schema == 4`) |
 <!-- contract:plugin-permissions-fields:end -->
 
 ---
@@ -110,5 +109,4 @@
 
 | Gate Level | Triggered When Declaring Any Of These | Mandatory Fields |
 | --- | --- | --- |
-| **Schema `3`** | Base `manifest.json` (`plugin.wasm`, `field_groups`, `editor_panels` `action`, `admin_extensions`), **plus with `min_host_version` required:** `entrypoint: "plugin.js"`, `filters`, `routes`, `settings_schema`, `cron`, `render_cache != "by_route"`, `content_read_all_public`, `content_read_private`, `content_write_private`, `taxonomy_read`, `media_read`, `site_options_read`, `plugin_settings_read`, `customer_read`/`customer_write`, `plugin_secrets_read`, `content_delete`, `declarations.options_pages`, `editor_panels` `mode: "metabox"`, any hook other than `page/after_save`, `content/before_save`, `content/after_save` | `manifest_schema: 3` (and `min_host_version` whenever v3 features or `content_*_private` are used; `>= "0.1.1"` whenever `content_trash_read`, `content_restore`, or `content_purge` is used) |
 | **Schema `4`** | `public_assets` (accepted **only** when `manifest_schema == 4`), `permissions.commerce_read`, `permissions.commerce_write`, `permissions.custom_hooks_emit`, `permissions.media_write`, `permissions.taxonomy_write`, `permissions.jobs_enqueue`, `permissions.http` wildcard `"*"`/`"https://*"`, `HookSubscriptionDecl` `priority` or custom `<ns>/<ev>` / `filter:<ns>/<ev>` (incl. `filter:commerce/checkout_redirect`), `routes[].accepts_multipart`, capability `"custom_hooks"`, `"media_write"`, `"taxonomy_write"`, `"jobs"`, `"commerce_read"`, `"commerce_write"` | `manifest_schema: 4` + `min_host_version` unconditionally (`>= "0.2.0"` for Commerce Host ABI); forbids legacy `blocks.json`/`admin-extensions.json` files; requires `consistent_package_paths` & existing `public_assets` files (`<= 5` segments, 14 extensions `css\|js\|mjs\|png\|jpg\|jpeg\|webp\|gif\|avif\|ico\|woff2\|woff\|ttf\|otf`, **no `.svg`**) |

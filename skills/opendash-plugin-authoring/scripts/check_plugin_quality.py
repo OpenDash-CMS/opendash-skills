@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Static quality & contract validator for OpenDash Plugin V1-V4 folders and .zip archives (Python 3.11+ stdlib).
+"""Static quality & contract validator for OpenDash Plugin schema 4 folders and .zip archives (Python 3.11+ stdlib).
 
 Catches common AI plugin-authoring mistakes before `opendash check plugin`:
 - Unknown or missing `manifest.json` keys (23 top-level keys, `api_version: 1`, `validate_package_id`)
-- Unknown `permissions` keys (25 allowlisted fields), `network` scopes, `content_*_private` grants
-- Strict `manifest_schema` 1..=4 and `min_host_version` upgrade gates (`0.1.1` for lifecycle)
+- Unknown `permissions` keys (26 allowlisted fields), `network` scopes, `content_*_private` grants
+- Strict `manifest_schema` 4 and `min_host_version` upgrade gates (`0.1.1` for lifecycle)
 - Schema 4 `public_assets` 14-extension allowlist (<= 5 segments, no .svg, 2 MiB text / 8 MiB binary)
-- Route (`<= 32`, `mount: root|scoped`, `accepts_multipart`, 26 caps) & Action (29 caps, purge/restore isolation) rules
+- Route (`<= 32`, `mount: root|scoped`, `accepts_multipart`, 28 caps) & Action (31 caps, purge/restore isolation) rules
 - Cross-validation for `admin_extensions` (`columns`, `dashboard_widgets`, `admin_pages`) & `editor_panels` (`action`, `metabox`)
 - Package limits (`5 MiB` ZIP, `104` files, `10 MiB` decoded, depth `4`, zero hidden `.` files, `\x00asm` on WASM, `100x` ratio)
 - Unpackaged WASM build-workspace detection (`target/`, `node_modules/`, `Cargo.toml`, etc.) & strict ABI file allowlist
@@ -98,7 +98,6 @@ PERMISSION_KEYS = {
     "commerce_write",
     "jobs_enqueue",
     "custom_hooks_emit",
-    "render_trusted_html",
 }
 
 SQLITE_PERMS = {"kv_read", "kv_write", "db_read", "db_write", "db_migrate", "db"}
@@ -119,7 +118,6 @@ CORE_HOOKS = {
     "settings/after_save",
     "theme/after_activate",
 }
-CORE_V1_V2_HOOKS = {"page/after_save", "content/before_save", "content/after_save"}
 CORE_FILTERS = {
     "filter:content/prepare_save",
     "filter:contact/before_submit",
@@ -161,7 +159,6 @@ ROUTE_CAPABILITIES = {
     "content_delete",
 }
 ACTION_CAPABILITIES = ROUTE_CAPABILITIES | {"content_trash_read", "content_restore", "content_purge"}
-P4_SCOPED_CAPS = {"custom_hooks", "media_write", "taxonomy_write", "jobs", "commerce_read", "commerce_write"}
 
 PUBLIC_ASSET_TEXT_EXTS = {"css", "js", "mjs"}
 PUBLIC_ASSET_BINARY_EXTS = {"png", "jpg", "jpeg", "webp", "gif", "avif", "ico", "woff2", "woff", "ttf", "otf"}
@@ -645,14 +642,11 @@ def _validate_admin_extensions(
     ext: object,
     actions_by_id: dict[str, str],
     routes_by_id: dict[str, dict[str, object]],
-    manifest_schema: int,
     errors: list[str],
 ) -> None:
     if not isinstance(ext, dict):
         errors.append("manifest.json: 'admin_extensions' must be an object")
         return
-    if manifest_schema < 3:
-        errors.append("manifest.json: 'admin_extensions' requires manifest_schema >= 3")
     if ext.get("schema_version") != 1:
         errors.append("admin_extensions: 'schema_version' must equal 1")
 
@@ -689,8 +683,6 @@ def _validate_admin_extensions(
             errors.append(f"admin_extensions.dashboard_widgets[{w.get('local_key')}]: unknown action_id {aid!r}")
 
     pages = ext.get("admin_pages") or []
-    if pages and manifest_schema < 3:
-        errors.append("admin_extensions.admin_pages requires manifest_schema >= 3")
     if len(pages) > 16:
         errors.append(f"admin_extensions.admin_pages: {len(pages)} exceeds limit of 16")
     seen_pages: set[str] = set()
@@ -751,14 +743,11 @@ def _validate_editor_panels(
     field_group_keys: set[str],
     actions_by_id: dict[str, str],
     routes_by_id: dict[str, dict[str, object]],
-    manifest_schema: int,
     errors: list[str],
 ) -> None:
     if not isinstance(panels, list):
         errors.append("manifest.json: 'editor_panels' must be an array")
         return
-    if panels and manifest_schema < 3:
-        errors.append("manifest.json: 'editor_panels' requires manifest_schema >= 3")
     if len(panels) > 16:
         errors.append(f"editor_panels: {len(panels)} exceeds limit of 16")
     seen_keys = set(field_group_keys)
@@ -784,8 +773,6 @@ def _validate_editor_panels(
             elif role_rank.get(min_edit, 0) < role_rank.get(actions_by_id[aid], 1):
                 errors.append(f"editor_panels[{lk}]: min_edit_role '{min_edit}' is lower than action required_role")
         elif mode == "metabox":
-            if manifest_schema < 3:
-                errors.append(f"editor_panels[{lk}]: mode='metabox' requires manifest_schema >= 3")
             fields = ep.get("fields") or []
             rid = ep.get("render_route_id")
             if not fields and not (isinstance(rid, str) and rid.strip()):
@@ -1077,8 +1064,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         errors.append("manifest.json: 'api_version' must equal 1")
 
     manifest_schema = manifest.get("manifest_schema", 0)
-    if not isinstance(manifest_schema, int) or isinstance(manifest_schema, bool) or manifest_schema not in (3, 4):
-        errors.append(f"manifest.json: 'manifest_schema' must be 3 or 4, got {manifest_schema!r}")
+    if not isinstance(manifest_schema, int) or isinstance(manifest_schema, bool) or manifest_schema != 4:
+        errors.append(f"manifest.json: 'manifest_schema' must be 4, got {manifest_schema!r}")
         manifest_schema = 0
 
     min_host_ver = manifest.get("min_host_version")
@@ -1121,12 +1108,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     top_fg = manifest.get("field_groups")
     if top_fg is not None and isinstance(decl, dict) and "field_groups" in decl:
         errors.append("manifest.json: cannot declare both top-level 'field_groups' and 'declarations.field_groups'")
-    if top_fg is not None and manifest_schema < 3:
-        errors.append("manifest.json: top-level 'field_groups' requires manifest_schema >= 3")
     fg_list = top_fg if top_fg is not None else (decl.get("field_groups") or [])
     fg_keys = {fg.get("local_key") for fg in fg_list if isinstance(fg, dict) and isinstance(fg.get("local_key"), str)} if isinstance(fg_list, list) else set()
-    if isinstance(decl, dict) and (decl.get("options_pages") or []) and manifest_schema < 3:
-        errors.append("manifest.json: 'declarations.options_pages' requires manifest_schema >= 3")
 
     # Permissions checks
     perms = manifest.get("permissions") or {}
@@ -1183,21 +1166,13 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     # Hooks & filters checks
     hooks = manifest.get("hooks") or []
     filters = manifest.get("filters") or []
-    uses_p4_hooks = False
-    has_non_v2_core_hook = False
     for h in hooks:
         ev = h.get("event") if isinstance(h, dict) else h
-        if isinstance(h, dict) or (isinstance(ev, str) and ev not in CORE_HOOKS):
-            uses_p4_hooks = True
-        if isinstance(ev, str) and ev not in CORE_V1_V2_HOOKS:
-            has_non_v2_core_hook = True
         if not isinstance(ev, str) or (ev not in CORE_HOOKS and not _valid_custom_hook_or_filter(ev)):
             errors.append(f"hooks: invalid event {ev!r}")
     uses_commerce_filter = False
     for f in filters:
         ev = f.get("event") if isinstance(f, dict) else f
-        if isinstance(f, dict) or (isinstance(ev, str) and ev not in CORE_FILTERS):
-            uses_p4_hooks = True
         if isinstance(ev, str) and ev == "filter:commerce/checkout_redirect":
             uses_commerce_filter = True
         if not isinstance(ev, str) or (ev not in CORE_FILTERS and (not ev.startswith("filter:") or not _valid_custom_hook_or_filter(ev))):
@@ -1209,7 +1184,6 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         errors.append(f"routes: {len(routes)} exceeds max {MAX_ROUTES}")
     routes_by_id: dict[str, dict[str, object]] = {}
     seen_tuples: set[tuple[str, str, str]] = set()
-    uses_p4_route = False
     for r in routes:
         if not isinstance(r, dict):
             continue
@@ -1231,7 +1205,6 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         if mount not in {"scoped", "root"}:
             errors.append(f"routes[{rid}]: invalid mount {mount!r}")
         if r.get("accepts_multipart"):
-            uses_p4_route = True
             if method not in {"POST", "PUT", "PATCH"} or access == "webhook":
                 errors.append(f"routes[{rid}]: accepts_multipart requires POST|PUT|PATCH and access != 'webhook'")
         if not path.startswith("/") or len(path) > 128 or ".." in path or (len(path) > 1 and path.endswith("/")):
@@ -1264,8 +1237,6 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         for cap in rcaps:
             if cap not in ROUTE_CAPABILITIES:
                 errors.append(f"routes[{rid}]: capability {cap!r} not in 28 route capability allowlist")
-            if cap in P4_SCOPED_CAPS:
-                uses_p4_route = True
         if "commerce_read" in rcaps and not perms.get("commerce_read") and not perms.get("commerce_write"):
             errors.append(f"routes[{rid}]: capability 'commerce_read' requires permissions.commerce_read or permissions.commerce_write")
         if "commerce_write" in rcaps and not perms.get("commerce_write"):
@@ -1274,7 +1245,6 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     # Actions checks
     actions = manifest.get("actions") or []
     actions_by_id: dict[str, str] = {}
-    uses_p4_action = False
     uses_lifecycle_v011 = False
     for a in actions:
         if not isinstance(a, dict):
@@ -1293,8 +1263,6 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         for cap in acaps:
             if cap not in ACTION_CAPABILITIES:
                 errors.append(f"actions[{aid}]: capability {cap!r} not in 31 action capability allowlist")
-            if cap in P4_SCOPED_CAPS:
-                uses_p4_action = True
             if cap in {"content_trash_read", "content_restore", "content_purge"}:
                 uses_lifecycle_v011 = True
         if "commerce_read" in acaps and not perms.get("commerce_read") and not perms.get("commerce_write"):
@@ -1318,56 +1286,13 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     # Schema version & min_host_version gate checks
     if any(perms.get(k) for k in ("content_trash_read", "content_restore", "content_purge")):
         uses_lifecycle_v011 = True
-    if any(perms.get(k) for k in ("content_read_private", "content_write_private")):
-        if manifest_schema < 3 or min_host_ver is None:
-            errors.append("content_read_private/content_write_private require manifest_schema >= 3 and min_host_version")
-
-    render_cache = manifest.get("render_cache", "by_route")
-    uses_v3 = (
-        uses_lifecycle_v011
-        or entrypoint == "plugin.js"
-        or render_cache != "by_route"
-        or bool(routes)
-        or bool(filters)
-        or bool(settings_schema)
-        or bool(crons)
-        or bool(perms.get("content_read_all_public"))
-        or bool(perms.get("taxonomy_read"))
-        or bool(perms.get("media_read"))
-        or bool(perms.get("site_options_read"))
-        or bool(perms.get("plugin_settings_read"))
-        or bool(perms.get("customer_read"))
-        or bool(perms.get("customer_write"))
-        or bool(perms.get("plugin_secrets_read"))
-        or bool(perms.get("content_delete"))
-        or bool(decl.get("options_pages") if isinstance(decl, dict) else False)
-        or any(isinstance(ep, dict) and ep.get("mode") == "metabox" for ep in (manifest.get("editor_panels") or []))
-        or has_non_v2_core_hook
-    )
-    if uses_v3 and (manifest_schema < 3 or min_host_ver is None):
-        errors.append("v3 plugin features (plugin.js, filters, routes, settings_schema, cron, metabox, v3 perms/hooks) require manifest_schema >= 3 and min_host_version")
-
     uses_commerce_v020 = (
         bool(perms.get("commerce_read"))
         or bool(perms.get("commerce_write"))
         or uses_commerce_filter
     )
-    uses_v4 = (
-        bool(emit_patterns)
-        or bool(perms.get("media_write"))
-        or bool(perms.get("taxonomy_write"))
-        or bool(perms.get("jobs_enqueue"))
-        or bool(perms.get("commerce_read"))
-        or bool(perms.get("commerce_write"))
-        or any(isinstance(u, str) and u.strip().lower() in {"*", "https://*"} for u in (perms.get("http") or []))
-        or uses_p4_hooks
-        or uses_p4_route
-        or uses_p4_action
-    )
-    if manifest_schema == 4 and min_host_ver is None:
+    if min_host_ver is None:
         errors.append("manifest_schema 4 requires min_host_version")
-    if uses_v4 and (manifest_schema < 4 or min_host_ver is None):
-        errors.append("v4 extensibility features (custom hooks/filters, priority, multipart/media_write, taxonomy_write, jobs, wildcard http, commerce_read/commerce_write) require manifest_schema == 4 and min_host_version")
     if uses_lifecycle_v011 and (min_host_tuple is None or min_host_tuple < (0, 1, 1)):
         errors.append("Lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1")
     if uses_commerce_v020 and (min_host_tuple is None or min_host_tuple < (0, 2, 0)):
@@ -1401,9 +1326,9 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
                 errors.append(f"Schema 4 plugin package forbids legacy root file '{legacy_f}'")
 
     if manifest.get("admin_extensions") is not None:
-        _validate_admin_extensions(manifest["admin_extensions"], actions_by_id, routes_by_id, manifest_schema, errors)
+        _validate_admin_extensions(manifest["admin_extensions"], actions_by_id, routes_by_id, errors)
     if manifest.get("editor_panels") is not None:
-        _validate_editor_panels(manifest["editor_panels"], fg_keys, actions_by_id, routes_by_id, manifest_schema, errors)
+        _validate_editor_panels(manifest["editor_panels"], fg_keys, actions_by_id, routes_by_id, errors)
 
     # plugin.js checks
     if has_js:
@@ -1616,8 +1541,8 @@ class _SelfTests(unittest.TestCase):
             joined = "\n".join(res["errors"])  # type: ignore[arg-type]
             self.assertIn("without '_'", joined)
             self.assertIn("unknown fields: ['bogus_perm']", joined)
-            self.assertIn("require manifest_schema >= 3", joined)
-            self.assertIn("require manifest_schema == 4", joined)
+            self.assertIn("manifest_schema' must be 4", joined)
+            self.assertIn("manifest_schema 4 requires min_host_version", joined)
             self.assertIn("require min_host_version >= 0.1.1", joined)
             self.assertIn("reserved system prefix", joined)
             self.assertIn("accepts_multipart requires POST|PUT|PATCH", joined)
@@ -1669,7 +1594,7 @@ class _SelfTests(unittest.TestCase):
                         "id": "valid-kebab-plugin-id-exceeding-32-chars",
                         "version": "1.0.0",
                         "api_version": 1,
-                        "manifest_schema": 3,
+                        "manifest_schema": 4,
                         "min_host_version": "0.1.0",
                         "name": "Long ID Plugin",
                         "entrypoint": "plugin.js",
@@ -1702,7 +1627,7 @@ class _SelfTests(unittest.TestCase):
                         "id": "vi-zip-plugin",
                         "version": "1.0.0",
                         "api_version": 1,
-                        "manifest_schema": 3,
+                        "manifest_schema": 4,
                         "min_host_version": "0.1.0",
                         "name": "Tiện ích Tiếng Việt — Demo",
                         "description": "Kiểm thử mã hóa UTF-8 trên Windows cp1252",
@@ -1736,7 +1661,7 @@ class _SelfTests(unittest.TestCase):
             ws = Path(tmp) / "wasm-ws"
             ws.mkdir()
             (ws / "manifest.json").write_text(
-                json.dumps({"id": "wasm-demo", "version": "1.0.0", "api_version": 1, "manifest_schema": 3, "min_host_version": "0.1.0", "name": "Wasm", "entrypoint": "plugin.wasm"}),
+                json.dumps({"id": "wasm-demo", "version": "1.0.0", "api_version": 1, "manifest_schema": 4, "min_host_version": "0.1.0", "name": "Wasm", "entrypoint": "plugin.wasm"}),
                 encoding="utf-8",
             )
             (ws / "Cargo.toml").write_text('[package]\nname="wasm-demo"\n', encoding="utf-8")
@@ -1795,7 +1720,7 @@ class _SelfTests(unittest.TestCase):
                 "id": "plugin-blocks-demo",
                 "version": "1.0.0",
                 "api_version": 1,
-                "manifest_schema": 3,
+                "manifest_schema": 4,
                 "min_host_version": "0.1.0",
                 "name": "Plugin Blocks Demo",
                 "entrypoint": "plugin.js",
@@ -1856,7 +1781,7 @@ def main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
         if hasattr(_stream, "reconfigure"):
             _stream.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Validate an OpenDash Plugin V1-V4 folder or .zip archive.")
+    parser = argparse.ArgumentParser(description="Validate an OpenDash Plugin schema 4 folder or .zip archive.")
     parser.add_argument("plugin_dir", nargs="?", help="Path to plugin directory or .zip archive.")
     parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check plugin`.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")

@@ -26,7 +26,9 @@ class Offline(unittest.TestCase):
             link = next(line for line in body.splitlines() if "core-first.md" in line)
             self.assertTrue((skill / link.split("core-first.md")[0].split("(")[-1] / "core-first.md").is_file())
         remote = (skills / "opendash-theme-authoring/references/commerce-remote.md").read_text()
-        self.assertIn("read-only", remote)
+        self.assertIn("Transaction JSON layouts and their creation header are retired", remote)
+        self.assertIn("templates/commerce/<slug>.html", remote)
+        self.assertNotIn("localized legacy JSON", remote)
         for retired in ("Commerce layouts", "Store styles", "Export the JSON sources"):
             self.assertNotIn(retired, remote)
 
@@ -40,7 +42,8 @@ class Offline(unittest.TestCase):
         blocks = json.loads((root / "references/core-catalog.json").read_text())["blocks"]
         self.assertEqual(quality.BUILTIN_CORE_BLOCKS, set(blocks))
         self.assertIn("core/term-list", quality.BUILTIN_CORE_BLOCKS)
-        self.assertIn(quality.LEGACY_CORE_BLOCK_ALIASES["core/product-grid"], blocks)
+        self.assertNotIn("core/product-grid", blocks)
+        self.assertIn("core/product-list", blocks)
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "catalog.json"
             for invalid in ("{}", "[]", '{"blocks":{},"blocks":{}}',

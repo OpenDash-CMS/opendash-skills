@@ -28,7 +28,7 @@ Always compose layouts and dynamic CMS surfaces from available Core blocks befor
 | Account and orders | `core/customer-account`, `core/customer-addresses`, `core/customer-downloads`, `core/customer-orders`, `core/order-confirmation`, `core/order-tracking` | Use corresponding transaction templates. |
 <!-- contract:core-blocks:end -->
 
-> **Legacy Alias Note:** Existing templates/blueprints using `core/product-grid` automatically render, validate, and edit identically via canonical alias to `core/product-list`. Prefer `core/product-list` for all new themes and patterns.
+> Replace retired `core/product-grid` IDs with `core/product-list` and validate the current props in templates, serialized comments, patterns, Builder documents and seed data. The V1 host no longer translates old props or IDs.
 
 ### Pattern eligibility
 
@@ -135,12 +135,12 @@ Use `get_block_schema` (up to `20` IDs/call) for full `FieldSpec` defaults and n
 - `core/pattern-ref`: `pattern_id`
 
 ### Storefront examples (Active When `commerce_enabled = true`)
-- `core/product-list` *(legacy alias `core/product-grid`)*: `core/product_query` (`query_mode`: `dynamic|manual`, `include_ids`, `category_ids`, `tag_ids`, `exclude_ids`, `on_sale_only`, `in_stock_only`, `sort`: `newest|best_selling|price_asc|price_desc|rating_desc|title_asc`, `limit`: `1..24`, `offset`), scoped `taxonomy_filter` (`core/taxonomy_filter_bar`), `core/empty_fallback` (`hide_if_empty`, `empty_message`), `layout` (`grid|row|slider`), `core/grid_layout` (`columns` `1..6`, `gap`), `core/carousel_controls` (`show_arrows`, `show_dots`, `loop`, `autoplay_seconds`), `core/product_card_display` (`aspect_ratio`: `1_1|3_4|4_5|4_3|16_9`, `show_category`, `show_rating`, `show_badges`, `show_quick_add`, `card_surface`: `flat|bordered|elevated`), `core/box_spacing`
+- `core/product-list` uses `core/product_query`. Choose the [query mode and pagination](commerce-remote.md#product-lists) for the section. Presentation fields include `core/empty_fallback` (`hide_if_empty`, `empty_message`), `layout` (`grid|row|slider`), `core/grid_layout` (`columns` `1..6`, `gap`), `core/carousel_controls` (`show_arrows`, `show_dots`, `loop`, `autoplay_seconds`), `core/product_card_display` (`aspect_ratio`: `1_1|3_4|4_5|4_3|16_9`, `show_category`, `show_rating`, `show_badges`, `show_quick_add`, `card_surface`: `flat|bordered|elevated`), `core/box_spacing`
 - `core/product-categories`: `core/term_query` (`query_mode`, `parent_only`, `hide_empty`, `limit`), `include_ids` (`product_cat`), `show_count`, `layout` (`cards|pills`), `core/grid_layout` (`columns`, `gap`), `core/box_spacing`
 - `core/product-search`: `placeholder`, `show_live_suggestions`, `show_button`, `button_label`, `margin`
 - `core/product-gallery`: `core/product_target` (`source_mode`: `current|specific`, `product_id`), `core/media_frame` (`aspect_ratio`, `radius`), `show_thumbnails`, `enable_lightbox`, `core/box_spacing`
 - `core/product-buy-box`: `core/product_target`, `button_label`, `show_sku`, `show_stock`, `show_buy_now`, `buy_now_label`, `sticky_mobile`, `core/box_surface` (sans `hover_effect`), `core/box_spacing`
-- `core/cart-badge`: `label`, `href`, `show_icon`, `open_drawer`, `show_subtotal`, `margin`
+- `core/cart-badge` supports `label`, `href`, `show_icon`, `open_drawer`, `show_subtotal` and `margin`. Leave `href` empty to follow the configured cart permalink and locale. The old `/cart` value also resolves through the host. Test any intentional local override with the drawer closed.
 - `core/mini-cart`: `heading`, `checkout_label`, `display_mode` (`dropdown|inline`), `core/box_surface` (`surface`, `bg_color`, `radius`), `core/box_spacing`
 - `core/related-products`: `core/product_target`, `limit` (`1..12`), `core/grid_layout`, `core/product_card_display` (sans `show_category`), `core/box_spacing`
 - `core/product-reviews`: `core/product_target`, `heading`, `limit` (`1..20`), `show_form`, `core/box_spacing`
@@ -171,3 +171,13 @@ Check the active host first. Request `get_block_schema` with `block_ids` set to 
 - For a bounded related section, use `{"type_key":"post","query_mode":"dynamic","limit":4,"exclude_current":true,"pagination_mode":"none"}` in `core/list` props when supported. The default numbered pager can appear on the public page even when absent in preview. Do not copy this field to product or term blocks without checking their schemas.
 - To restrict related articles on a single entry to its terms, set `term_source` to `entry_terms` with the matching taxonomy and `exclude_current` set to true. A missing entry, mismatched archive or missing translation yields the configured `empty_state`. Test a real entry or archive target as well as empty preview.
 - Use dynamic mode for either context. Remove legacy `term_id`, `term_ids` and interactive taxonomy filtering when switching. Keep old lists unchanged when no contextual behavior is needed. Both list types share a budget of eight across the render, including parts.
+
+## Accordion with category data
+
+Use `core/accordion` with `source` set to `manual` for fixed items. For category FAQs, first confirm the current term context and a public Repeater on the matching taxonomy. Resolve field keys from the live site. This example uses synthetic keys.
+
+```json
+{"id":"category-faq","block_id":"core/accordion","props":{"source":"term_repeater","taxonomy_key":"product_cat","field_key":"faq","title_key":"question","body_key":"answer","link_key":"cta"},"children":[]}
+```
+
+Map the title to text, the answer to text or textarea and the optional link to a link field. Omit `link_key` if unused. Keep the data on the term. New dynamic blocks have empty children. Preserve existing manual children when switching modes. Check a populated category and an empty one in preview and on the public route. Missing context or invalid rows must not show sample questions. A bad optional link should only suppress that link.

@@ -282,10 +282,6 @@ except (OSError, ValueError, RecursionError):
     BUILTIN_CORE_BLOCKS = frozenset()
 
 
-LEGACY_CORE_BLOCK_ALIASES = {
-    "core/product-grid": "core/product-list",
-}
-
 MAX_THEME_ZIP_BYTES = 64 * 1024 * 1024
 MAX_ZIP_EXPANSION_RATIO = 100
 MAX_THEME_FILES = 4096
@@ -623,17 +619,8 @@ def _check_html_layout_and_cdns(
         errors.append(f"{rel}: external runtime resource load detected ({ext}); self-host under assets/ instead")
 
     seen_bad_core: set[str] = set()
-    seen_legacy_core: set[str] = set()
     for m in CORE_BLOCK_COMMENT_RE.finditer(text):
         bid = m.group(1)
-        canonical = LEGACY_CORE_BLOCK_ALIASES.get(bid)
-        if canonical:
-            if warnings is not None and bid not in seen_legacy_core:
-                seen_legacy_core.add(bid)
-                warnings.append(
-                    f"{rel}: legacy core block '{bid}' is deprecated; migrate to '{canonical}'"
-                )
-            continue
         if bid not in BUILTIN_CORE_BLOCKS and bid not in seen_bad_core:
             seen_bad_core.add(bid)
             errors.append(f"{rel}: unknown core block '{bid}' in serialized <!-- od:... --> markup")
@@ -855,13 +842,7 @@ def _walk_pattern_blocks(
             continue
         bid = node.get("block_id")
         if isinstance(bid, str):
-            canonical = LEGACY_CORE_BLOCK_ALIASES.get(bid)
-            if canonical:
-                if warnings is not None:
-                    warnings.append(
-                        f"{rel}: legacy core block '{bid}' is deprecated; migrate to '{canonical}'"
-                    )
-            elif bid.startswith("core/") and bid not in BUILTIN_CORE_BLOCKS:
+            if bid.startswith("core/") and bid not in BUILTIN_CORE_BLOCKS:
                 errors.append(f"{rel}: unknown core block '{bid}'")
             elif bid in PATTERN_DISALLOWED_CORE_BLOCKS:
                 errors.append(
@@ -1485,11 +1466,8 @@ class _SelfTests(unittest.TestCase):
                 encoding="utf-8",
             )
             res_legacy = check_theme_dir(root)
-            self.assertTrue(res_legacy["ok"], res_legacy)
-            self.assertTrue(
-                any("core/product-grid" in w and "core/product-list" in w for w in res_legacy["warnings"]),
-                res_legacy["warnings"],
-            )
+            self.assertFalse(res_legacy["ok"])
+            self.assertIn("unknown core block 'core/product-grid'", "\n".join(res_legacy["errors"]))
             self.assertEqual(check_case_folding_collisions(["README.md", "readme.md"]), [])
             self.assertEqual(len(check_case_folding_collisions(["assets/Logo.png", "assets/logo.png"])), 1)
 

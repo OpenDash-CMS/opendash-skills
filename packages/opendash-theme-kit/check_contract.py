@@ -18,7 +18,8 @@ EXAMPLES = {
     "blueprint-and-seed": ["portable", "blueprint_version"],
     "theme-layout": ["columns gap"],
     "remote-operations": ["audit", "starter", "name arguments", "name arguments", "content"],
-    "commerce-remote": ["name arguments"] * 4 + ["duplicate", "children", "blocks"],
+    "commerce-remote": ["name arguments"] * 4 + ["duplicate", "children", "shop-results"],
+    "studio-blocks-catalog": ["term-faq"],
     "templates-and-helpers": ["my-shop-gift"],
     "remote-site-assembly": ["attributes axes variant_attributes"],
     "continuity": ["version intent phase resources"],
@@ -89,6 +90,15 @@ def check_example(value, rule, catalog):
                     and args["blueprint"]["entries"][0]["status"] == "draft", "preview only")
         else:
             require(set(args) == {"slug"}, "audit accepts the theme identifier")
+    elif rule == "shop-results":
+        require(value["block_id"] == "core/product-list" and value["props"]["query_mode"] == "main_catalog"
+                and value["props"]["show_pagination"] is True, "expected paginated shop catalog")
+    elif rule == "term-faq":
+        props = value["props"]
+        require(value["block_id"] == "core/accordion" and value["children"] == []
+                and props["source"] == "term_repeater"
+                and all(props.get(key) for key in ("taxonomy_key", "field_key", "title_key", "body_key")),
+                "expected an Accordion bound to a term Repeater")
     elif rule == "children":
         value = {"children": value}
     elif rule in ("duplicate", "blocks"):

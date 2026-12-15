@@ -1,5 +1,7 @@
 # Choose operations on the connected site
 
+Use an explicit supported token preset or a least-privilege scope list. V1 rejects the retired `admin` scope and requests without a preset or scopes. Check each operation on the connected host.
+
 Use the authorized connection to the confirmed origin. Keep the Bearer credential in its secret store. Use HTTPS off loopback. A local CLI, direct site files and a specific PAT preset are optional. Never change transport to bypass a denied permission.
 
 - HTTP MCP — use the client's initialized session on /mcp with mcp:access plus operation scopes. Read tools/list and each inputSchema. Use resources/list before relying on opendash://docs/ai or schema resources. Check JSON-RPC error and result.isError before parsing result.content text. A successful HTTP response alone proves nothing.
