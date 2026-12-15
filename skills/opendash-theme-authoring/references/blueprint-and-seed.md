@@ -118,6 +118,12 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
       ]
     },
     {
+      "content_type": "page",
+      "slug": "blog",
+      "title": "Blog",
+      "status": "published"
+    },
+    {
       "content_type": "post",
       "slug": "design-systems-at-scale",
       "title": "Design Systems at Scale",
@@ -153,7 +159,8 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
     }
   ],
   "reading": {
-    "home_page_slug": "home"
+    "home_page_slug": "home",
+    "posts_page_slug": "blog"
   }
 }
 ```
@@ -190,4 +197,6 @@ Every field below matches Rust `opendash-core::blueprint::SiteBlueprintV1` and `
 
 ## Reading assignments after import
 
-Use `reading.home_page_slug` for the Home Page and `page_layout_key` on its entry. Put editable sections in `builder_blocks` with portable references. Include a separate Page entry when a blog is in scope. The current Blueprint Reading contract only accepts the Home slug for assignment. After a permitted import, resolve the two local Page IDs and follow [Homepage and Posts page](remote-operations.md#homepage-and-posts-page) to assign the posts archive and confirm both URLs. Never ship source-site IDs or assume that creating the blog Page selected it.
+Before using the two assignments above, check `properties.reading.properties.posts_page_slug` in the target Blueprint schema via `opendash schema blueprint`, REST `GET /api/v1/schemas/blueprint` or the MCP resource `opendash://schemas/blueprint`. Older hosts can silently ignore this key. On those hosts omit it, import the Pages and follow [Homepage and Posts page](remote-operations.md#homepage-and-posts-page) to assign the blog with the destination IDs and current version.
+
+Use `reading.home_page_slug` and `reading.posts_page_slug` for distinct published Pages in the default locale. Set the landing `page_layout_key` on Home and keep editable sections in `builder_blocks` with portable references. The blog Page supplies the archive URL. Leave a slug absent or null to preserve its current assignment. Starter fills only unassigned roles. Preview before applying and confirm both Reading selections and public URLs afterward. Never ship source-site IDs.
