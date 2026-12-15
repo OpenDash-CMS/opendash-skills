@@ -4,8 +4,8 @@
 
 ```text
 <slug>/
-├── manifest.json                      # Required: PluginManifest V1..V4 (<= 64 KiB)
-├── plugin.js                          # Boa ES2024 script entrypoint (XOR plugin.wasm; <= 2 MiB; schema >= 3)
+├── manifest.json                      # Required: PluginManifest schema 4 (<= 64 KiB)
+├── plugin.js                          # Boa ES2024 script entrypoint (XOR plugin.wasm; <= 2 MiB; schema 4)
 ├── plugin.wasm                        # OR isolated Wasmi Wasm binary (<= 2 MiB; opendash_run () -> i32)
 ├── README.md                          # Optional documentation (<= 10 MiB)
 ├── templates/

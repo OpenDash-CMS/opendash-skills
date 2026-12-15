@@ -1,6 +1,6 @@
 ---
 name: opendash-plugin-authoring
-description: Guides authoring, customizing, and validating OpenDash CMS Plugin V1-V4 packages, isolated SQLite databases, custom routes, jobs, admin pages, metaboxes, and JS/WASM handlers.
+description: Guides authoring, customizing, and validating OpenDash CMS Plugin schema 4 packages, isolated SQLite databases, custom routes, jobs, admin pages, metaboxes, and JS/WASM handlers.
 ---
 
 # OpenDash Plugin Authoring (`opendash-plugin-authoring`)

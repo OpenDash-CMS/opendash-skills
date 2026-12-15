@@ -1781,7 +1781,7 @@ def main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
         if hasattr(_stream, "reconfigure"):
             _stream.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Validate an OpenDash Plugin V1-V4 folder or .zip archive.")
+    parser = argparse.ArgumentParser(description="Validate an OpenDash Plugin schema 4 folder or .zip archive.")
     parser.add_argument("plugin_dir", nargs="?", help="Path to plugin directory or .zip archive.")
     parser.add_argument("--opendash-bin", help="Optional path to `opendash` binary to run `check plugin`.")
     parser.add_argument("--json", action="store_true", help="Print JSON output.")
