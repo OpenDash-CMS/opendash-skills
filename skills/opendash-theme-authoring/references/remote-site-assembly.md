@@ -107,7 +107,7 @@ python3 examples/remote_theme_client.py http://127.0.0.1:PORT rest shop
 python3 examples/remote_theme_client.py http://127.0.0.1:PORT mcp shop
 ```
 
-The raw shop JSON targets the default product base on a clean install. For a custom base, run the client. It imports the sample content without menus, reads the product title link from the Storefront home preview, verifies the detail page, then imports only the menu. Both imports use a dry run first. If discovery fails, the first import remains on the disposable site. Inspect the preview before retrying on a fresh site. See [product links](commerce-remote.md#product-links) for other stores.
+The raw shop JSON is a fixture for a clean default install. For a custom base, use the client. It replaces the fixed URL with a product reference before the Blueprint dry run and import. It then follows the matching title link in the Storefront home preview and checks the detail response. If preview fails, the sample import remains on the disposable site. See [product links](commerce-remote.md#product-links) for other stores.
 
 REST GET uses /api/v1 with site:read. For MCP use tools/call with mcp:access and site:read. Parse result.content[0].text as JSON only after checking isError.
 

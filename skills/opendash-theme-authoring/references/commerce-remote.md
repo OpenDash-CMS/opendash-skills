@@ -17,7 +17,7 @@ For icon pagination preserve revision and use the returned cursor. Restart on re
 
 ## Product links
 
-Use the product URL rendered by the CMS for the target locale. In a theme, bind the Core product link or use the catalog item's `url`. For static menu links, preview the target storefront over REST or MCP and follow the matching product card. Confirm the product identity and a successful detail response before saving. Do not construct a path from a guessed base and slug. If the product is missing or ambiguous, stop and check publication, locale and filters. Repeat discovery after changing permalinks or moving to another site.
+Use the product URL rendered by the CMS for the target locale. In a theme, bind the Core product link or use the catalog item's `url`. For Blueprint menus, use `content_type` set to `product` and `entry_slug` set to the product slug. Omit `url` so the CMS can resolve the link again when permalinks change. For static links, preview the target storefront over REST or MCP and follow the matching product card. Confirm the product identity and a successful detail response before saving. Do not construct a path from a guessed base and slug. If the product is missing or ambiguous, stop and check publication, locale and filters. Repeat discovery after changing permalinks or moving to another site.
 
 ## HTTP MCP examples
 

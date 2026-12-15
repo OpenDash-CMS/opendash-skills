@@ -46,7 +46,7 @@ def call(tool, args, path, data=None, reject=False):
 
 
 class ProductLinks(HTMLParser):
-    """Collect Storefront title links before installing the sample menu."""
+    """Collect local links to the sample product in the Storefront preview."""
 
     def __init__(self, product):
         super().__init__()
@@ -76,29 +76,29 @@ class ProductLinks(HTMLParser):
 def seed_and_preview(recipe, apply, preview):
     bp = deepcopy(recipe["blueprint"])
     detail = bp["menus"][0]["items"][1]
+    product = None
     if "commerce" in bp:
-        # This disposable Storefront fixture has one visible product. The raw
-        # JSON menu path is for clean default installs only.
+        # The raw JSON also serves as a default-install fixture. Let the CMS
+        # resolve the menu target even if the site changes its product base.
         product, = bp["commerce"]["products"]
-        menus = bp.pop("menus")
-        apply(bp)
+        del detail["url"]
+        detail.update(content_type="product", entry_slug=product["slug"])
+    apply(bp)
+
+    home = preview("/")
+    assert recipe["heading"] in home and "By appointment" in home
+    assert "Send inquiry" in preview("/inquiry")
+    if product:
         links = ProductLinks(product)
-        links.feed(preview("/"))
+        links.feed(home)
         links.close()
         if len(links.paths) != 1:
-            raise ValueError("Expected one local Storefront product route before menu import")
-        detail["url"], = links.paths
-        if product["title"] not in preview(detail["url"]):
-            raise ValueError("Unexpected product detail preview")
-        apply({"blueprint_version": bp["blueprint_version"], "menus": menus})
+            raise ValueError("Expected one local Storefront product route")
+        route, = links.paths
     else:
-        apply(bp)
-    for route, expected in [("/", recipe["heading"]), ("/inquiry", "Send inquiry"),
-                            (detail["url"], detail["label"])]:
-        html = preview(route)
-        assert expected in html, (route, expected)
-        if route == "/":
-            assert "By appointment" in html
+        route = detail["url"]
+    if detail["label"] not in preview(route):
+        raise ValueError("Unexpected detail preview")
 
 
 def run(recipe):
