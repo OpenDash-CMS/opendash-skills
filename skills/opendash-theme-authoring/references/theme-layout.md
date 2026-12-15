@@ -43,3 +43,24 @@ For product-list, related-products and the category grid use this props fragment
 ```
 
 Desktop starts at 1024px and tablet at 768px. Slider now uses mobile settings at 480–767px too. Row scrolls on mobile and displays one row at larger sizes. Slider stays scrollable. Gaps cascade desktop → tablet → mobile, including zero. Scalar gap applies everywhere. A scalar column count d means d / min(d,2) / 1. An object missing tablet inherits desktop and missing mobile means one column. Preserve sparse values on reads and writes. Theme CSS can still use --od-grid-gap for the desktop value.
+
+## Scope custom theme CSS away from arbitrary Core blocks
+
+Do not target Core structural classes globally in theme stylesheets when styling a specific band or hero region. Page-wide overrides defeat Studio column ratios, responsive stacking, Stack gaps, and per-side Section spacing for blocks customers insert later.
+
+```css
+/* Avoid: overrides every Row, Stack, and Section added by editors */
+.od-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.od-section {
+  padding-top: 2rem;
+}
+
+/* Prefer: constrain visual framing to explicit theme region classes */
+.od-theme-catalog-band > .od-theme-band-header {
+  border-bottom: 1px solid var(--od-token-color-border, #e2e8f0);
+  padding-bottom: 0.75rem;
+}
+```
