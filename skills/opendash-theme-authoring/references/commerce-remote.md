@@ -15,7 +15,13 @@ Check each host with GET /api/v1/blocks for REST or JSON-RPC tools/list and list
 
 For icon pagination preserve revision and use the returned cursor. Restart on revision conflict. File reads do not package a site or export runtime state. Preserve binary encodings and check Studio overrides before preparing a clean theme package. No dedicated binding or ZIP export tool is assumed.
 
+## Product links
+
+Use the product URL rendered by the CMS for the target locale. In a theme, bind the Core product link or use the catalog item's `url`. For Blueprint menus, use `content_type` set to `product` and `entry_slug` set to the product slug. Omit `url` so the CMS can resolve the link again when permalinks change. For static links, preview the target storefront over REST or MCP and follow the matching product card. Confirm the product identity and a successful detail response before saving. Do not construct a path from a guessed base and slug. If the product is missing or ambiguous, stop and check publication, locale and filters. Repeat discovery after changing permalinks or moving to another site.
+
 ## HTTP MCP examples
+
+The shop route below illustrates a default installation. Use the target site's shop link.
 
 Send each object as params of a JSON-RPC tools/call. Replace the folder slug and route with values from the target host.
 

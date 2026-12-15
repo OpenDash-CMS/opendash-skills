@@ -1,4 +1,6 @@
 """Executable recipes for disposable local hosts. No repo, site files or CLI needed."""
+from copy import deepcopy
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -41,6 +43,62 @@ def call(tool, args, path, data=None, reject=False):
     if reject:
         raise AssertionError("Malformed declaration accepted")
     return result
+
+
+class ProductLinks(HTMLParser):
+    """Collect local links to the sample product in the Storefront preview."""
+
+    def __init__(self, product):
+        super().__init__()
+        self.product = product
+        self.paths = set()
+        self.href = None
+        self.text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.href = dict(attrs).get("href")
+            self.text = []
+
+    def handle_data(self, data):
+        if self.href:
+            self.text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            if (self.href and "".join(self.text).strip() == self.product["title"]
+                    and self.href.endswith("/" + self.product["slug"])
+                    and re.fullmatch(r"/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*", self.href)):
+                self.paths.add(self.href)
+            self.href = None
+
+
+def seed_and_preview(recipe, apply, preview):
+    bp = deepcopy(recipe["blueprint"])
+    detail = bp["menus"][0]["items"][1]
+    product = None
+    if "commerce" in bp:
+        # The raw JSON also serves as a default-install fixture. Let the CMS
+        # resolve the menu target even if the site changes its product base.
+        product, = bp["commerce"]["products"]
+        del detail["url"]
+        detail.update(content_type="product", entry_slug=product["slug"])
+    apply(bp)
+
+    home = preview("/")
+    assert recipe["heading"] in home and "By appointment" in home
+    assert "Send inquiry" in preview("/inquiry")
+    if product:
+        links = ProductLinks(product)
+        links.feed(home)
+        links.close()
+        if len(links.paths) != 1:
+            raise ValueError("Expected one local Storefront product route")
+        route, = links.paths
+    else:
+        route = detail["url"]
+    if detail["label"] not in preview(route):
+        raise ValueError("Unexpected detail preview")
 
 
 def run(recipe):
@@ -101,17 +159,19 @@ def run(recipe):
     assert read("blocks/highlights/render.html") == template
     check = call("validate_theme", args, prefix + "/validate", {})
     assert check["valid"] and not check["diagnostics"], check
-    bp = recipe["blueprint"]
-    for dry in (True, False):
-        call("blueprint_apply", {"blueprint": bp, "mode": "upsert", "dry_run": dry},
-             "blueprint/apply?mode=upsert&dry_run=" + str(dry).lower(), bp)
-    detail = bp["menus"][0]["items"][1]
-    for route, expected in [("/", recipe["heading"]), ("/inquiry", "Send inquiry"),
-                            (detail["url"], detail["label"])]:
-        preview = call("preview_theme_route", dict(args, route=route), prefix + "/preview", {"route": route})
-        assert preview["status"] == 200 and expected in preview["html"], (route, preview["status"], expected)
-        if route == "/":
-            assert "By appointment" in preview["html"]
+
+    def apply(bp):
+        for dry in (True, False):
+            call("blueprint_apply", {"blueprint": bp, "mode": "upsert", "dry_run": dry},
+                 "blueprint/apply?mode=upsert&dry_run=" + str(dry).lower(), bp)
+
+    def preview(route):
+        result = call("preview_theme_route", dict(args, route=route), prefix + "/preview", {"route": route})
+        if result["status"] != 200:
+            raise ValueError(f"Preview failed for {route} ({result['status']})")
+        return result["html"]
+
+    seed_and_preview(recipe, apply, preview)
     assert before == call("list_themes", {}, "themes")["selection"]
     print("PASS", transport, slug, "validated, seeded and previewed without activation", flush=True)
 
