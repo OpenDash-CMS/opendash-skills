@@ -7,7 +7,7 @@ description: Verifies OpenDash CMS themes in a real browser across Desktop, Tabl
 
 Use the [Core-first editing map](../opendash-theme-design/references/core-first.md) for each section. Deliver new themes with zero Theme Options. Preserve existing settings during maintenance unless migrating them is in scope. Verify replacements and document any explicitly requested exception.
 
-Start with the [verification matrix](references/verification-matrix.md) and optional [report tool](scripts/verification.py). Keep technical and design evidence separate. Test writes only on confirmed isolated, authorized data. Otherwise mark them BLOCKED. Respect the parent workflow. For a read-only audit skip all writes, including edits, resets, seeding and test submissions. Report missing checks as NOT RUN or BLOCKED.
+Check [Reading routes](references/verification-matrix.md#reading-routes) for populated sites. Start with the [verification matrix](references/verification-matrix.md) and optional [report tool](scripts/verification.py). Keep technical and design evidence separate. Test writes only on confirmed isolated, authorized data. Otherwise mark them BLOCKED. Respect the parent workflow. For a read-only audit skip all writes, including edits, resets, seeding and test submissions. Report missing checks as NOT RUN or BLOCKED.
 
 Use this skill after authoring or modifying an OpenDash theme (especially conversions from Google Stitch) to verify responsive rendering, asset/CSP hygiene, Studio Mode 1 & Mode 2 compatibility, and visual fidelity in a real browser.
 

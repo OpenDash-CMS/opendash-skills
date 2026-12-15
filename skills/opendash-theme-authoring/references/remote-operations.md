@@ -16,6 +16,7 @@ REST paths below follow /api/v1. T means /themes/{slug}, B means /entries/{type_
 | HTTP MCP | REST | Scope |
 | --- | --- | --- |
 | site_overview, list_themes | GET /site/overview, GET /themes | R |
+| site_overview (reading), update_reading_settings | GET then PUT /settings/reading | R for read, design:write for update |
 | list_blocks, list_patterns | GET /blocks, GET /patterns | R |
 | get_block_schema | inspect items[].schema for matching block_id in GET /blocks | R |
 | schema_get | GET /schemas/{kind} | R |
@@ -129,3 +130,13 @@ Both versions of the audit inventory are read-only. Join targets by (check, targ
 For large sites use the client's `portability(send, "rest", "audit", slug, revision=revision)` or select `"mcp"`. The client discovers support per transport. An older server returns V1 with up to 500 retained blocks. A V2 server accepts `{"inventory_page": {}}` alongside the revision and optional Blueprint. Use the same arguments and `{"inventory_page": {"cursor": "<next_cursor>"}}` until the cursor is null. A page has at most 200 targets, 500 blocks and 500 references within 512 KiB. Join rows in order across pages. Verify the snapshot and start ordinal before using them. Abort on a changed snapshot, missing rows or failed request. Retry from discovery only after resolving the cause.
 
 The client stops after eight pages or 4 MiB. Pass `continue_audit` a callable that asks for confirmation after each batch and returns a boolean. Never infer complete coverage from a partial result. A scan interrupted by a site budget remains incomplete even after the last page. The standalone CMS CLI still uses V1 by default.
+
+## Homepage and Posts page
+
+Apply this to authorized site assembly, including migrations. A theme install alone leaves assignments and content untouched.
+
+1. Discover permissions, locale, current Reading values and version. Record both IDs, public routes, layout keys, effective template documents with their overrides, menu versions and rollback copies. Reuse an appropriate existing Page. If a published assignment would change outside scope, retain it.
+2. For Home, use an editable Page body and a declared landing or full-width `page_layout_key` with one `core/entry-content` outlet. Keep shared chrome in the layout and leave `index.html` usable before setup. Migrate the effective block tree with its order, properties and bindings. Preview, check validation and compare the saved tree. Preserve the old override during cutover.
+3. For a blog, choose a different published Page in the same locale. The Posts page supplies the post archive URL. Its stored body is preserved but the archive template renders the listing. Keep the primary archive loop, pagination and taxonomy links. Use the real page URL in navigation.
+4. Check publication authority before publishing either Page. Resolve IDs on this site. Read `GET /api/v1/settings/reading` or `site_overview.reading` and confirm the intended locale. On hosts limited to the default locale, use a supported locale-aware interface for other locales. Send both `homepage_page_id` and `posts_page_id` together, preserving any unchanged assignment. For REST use `PUT /api/v1/settings/reading` with `If-Match: "vN"` for the current version N. For MCP call `update_reading_settings` with the two IDs and integer `version`. An omitted assignment can clear it. Stop on a conflict, read again and reconcile before retrying.
+5. Read back both assignments and published states. Update affected menu items, CTAs, breadcrumbs, template parts, overrides and QA routes. Check old URLs and queries for a single redirect before proposing a manual rule. Run [Reading QA](../../opendash-theme-qa/references/verification-matrix.md#reading-routes). For rollback restore the previous pair using a fresh version while Pages still exist, then restore affected links and layouts with conflict checks. Never delete a user's Page or reset unrelated overrides.
