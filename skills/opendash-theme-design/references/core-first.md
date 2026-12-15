@@ -33,6 +33,8 @@ Record the purpose of each list in the section map. Decide per block, even when 
 
 Check the live block schema. For a supporting `core/list`, set `pagination_mode` to `none` when supported. A limit alone only sets the page size for a paginated query. Manual selections can suppress paging automatically. Recheck when switching query modes. Use each block’s own controls and avoid CSS or JavaScript that hides navigation globally. When styling an existing pager, target that pager specifically. A nearby navigation element may belong to filters or breadcrumbs.
 
+For Shop, use [the product list controls](../../opendash-theme-authoring/references/commerce-remote.md#product-lists) and verify `main_catalog` support before enabling `show_pagination`. Keep paging off on supporting product sections.
+
 Inspect the effective Builder document alongside the source template, shared parts and portable starter data. Test the public route with more matching entries than the limit. Preview can omit pagination.
 
 ## Decide whether a template part earns its place

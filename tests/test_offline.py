@@ -40,7 +40,8 @@ class Offline(unittest.TestCase):
         blocks = json.loads((root / "references/core-catalog.json").read_text())["blocks"]
         self.assertEqual(quality.BUILTIN_CORE_BLOCKS, set(blocks))
         self.assertIn("core/term-list", quality.BUILTIN_CORE_BLOCKS)
-        self.assertIn(quality.LEGACY_CORE_BLOCK_ALIASES["core/product-grid"], blocks)
+        self.assertNotIn("core/product-grid", blocks)
+        self.assertIn("core/product-list", blocks)
         with tempfile.TemporaryDirectory() as directory:
             file = Path(directory) / "catalog.json"
             for invalid in ("{}", "[]", '{"blocks":{},"blocks":{}}',

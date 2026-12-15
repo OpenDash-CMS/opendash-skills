@@ -70,19 +70,22 @@ Use in_stock and on_sale only inside a card. Public conditional markup may remai
 
 Use the seven built-in transaction views. Keep checkout, cart, customer accounts, order history, receipt, lookup and download handling in Core. Inherit design tokens, scoped CSS and site overrides. Keep canonical text and primary-text token precedence over ink and primary_text. Test existing values and contrast without introducing a separate settings form.
 
-Only override HTML for a demonstrated need. The lookup order on current hosts is localized legacy JSON, shared legacy JSON, templates/commerce/<slug>.html, commerce/<slug>.html, then embedded Core. The old JSON files are read-only. Do not create, overwrite or delete them or send the retired creation header. Inspect old files before expecting HTML to take effect. Keep existing integrations, form methods, data-od-* hooks and server totals. Check [the theme contract](theme-contract.md) and the rendered route. Use a disposable shop for transaction tests.
+Only override HTML for a demonstrated need. V1 looks for `templates/commerce/<slug>.html`, then `commerce/<slug>.html`, then the embedded Core view. Transaction JSON layouts and their creation header are retired. Inventory older customizations before upgrading. Preserve form methods, `data-od-*` hooks and server totals. Check [the theme contract](theme-contract.md) and the rendered route. Use a disposable shop for transaction tests.
 
-Identify an installed legacy document by this shape. This example is for recognition only. Never generate or edit a transaction JSON file.
+## Product lists
+
+Read the target host's `core/product-list` schema and `core/product_query` field set first. Set the query fields directly on the block. Only use modes the host advertises.
+
+| Use | Query mode | Controls |
+|---|---|---|
+| Main Shop results | `main_catalog` | Follow URL filters, use `core/product-filters`, `core/product-active-filters` and `core/product-sort`. Omit `taxonomy_filter`. Enable `show_pagination` when the catalog needs paging. It defaults to false. |
+| Bounded selection by rule | `dynamic` | Use `category_ids`, `tag_ids`, `exclude_ids`, `on_sale_only`, `in_stock_only` and `offset` (0–200) as needed. |
+| Curated products | `manual` | Use `include_ids` in display order, at most 24. Omit sort, limit, offset and dynamic filters. |
+
+Dynamic and main catalog queries support `sort` and `limit` (1–48, default 8). Only the main catalog uses `show_pagination`. Keep supporting lists bounded. Test a second page with filters applied and confirm that nearby recommendations do not change.
 
 ```json
-{"schema_version":1,"blocks":[{"id":"checkout","block_id":"core/checkout-form","children":[
-  {"id":"contact","block_id":"core/checkout-contact"},
-  {"id":"address","block_id":"core/checkout-address"},
-  {"id":"shipping","block_id":"core/shipping-methods"},
-  {"id":"payment","block_id":"core/payment-methods"},
-  {"id":"summary","block_id":"core/checkout-summary"},
-  {"id":"submit","block_id":"core/checkout-submit"}
-]}]}
+{"id":"shop-results","block_id":"core/product-list","props":{"query_mode":"main_catalog","limit":12,"show_pagination":true}}
 ```
 
 ## Responsive grids

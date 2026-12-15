@@ -2,7 +2,7 @@
 
 ## 1. Custom HTTP Routes (`manifest.routes`)
 
-Plugins may declare up to **`32`** `ExtensionRouteDecl` items (`manifest_schema >= 3`, `min_host_version` required):
+Plugins may declare up to **`32`** `ExtensionRouteDecl` items (`manifest_schema == 4`, `min_host_version` required):
 
 | Field | Rules & Allowed Values |
 | --- | --- |
@@ -11,7 +11,7 @@ Plugins may declare up to **`32`** `ExtensionRouteDecl` items (`manifest_schema 
 | `path` | Starts with `/`, `<= 128` chars, `<= 8` segments, `:param` segments (`1..=32` `[A-Za-z_][A-Za-z0-9_-]*`) unique per path |
 | `access` | `"public"` (`/p/{pkg}/*` or `/api/public/p/{pkg}/*`), `"session"` (editor/admin), `"admin"` (admin-only `/api/p/{pkg}/*`), `"webhook"` (raw body + `signature_headers`) |
 | `mount` | `"scoped"` (default prefix) or `"root"` (clean site URLs like `/cart`, `/shop/:slug`; **cannot** bind `"/"` or reserved system roots `api`, `admin`, `auth`, `oauth`, `mcp`, `assets`, `themes`, `plugins`, `uploads`, etc.) |
-| `accepts_multipart` | Boolean (`manifest_schema >= 4`): only allowed on `"POST"\|"PUT"\|"PATCH"` when `access != "webhook"`; streams up to `16 MiB` (`8` files, `8 MiB`/file, `64` text fields) exposing `payload.files[].upload_token` for `od.media.upload` |
+| `accepts_multipart` | Boolean (`manifest_schema == 4`): only allowed on `"POST"\|"PUT"\|"PATCH"` when `access != "webhook"`; streams up to `16 MiB` (`8` files, `8 MiB`/file, `64` text fields) exposing `payload.files[].upload_token` for `od.media.upload` |
 | `capabilities` | Explicit per-route capability array (strongly recommended for least privilege; see allowlist differences below) |
 | `cache` | `"by_route"` (default), `"global"`, or `"none"` |
 
@@ -55,7 +55,7 @@ Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode r
 
 ## 4. Admin Extensions (`admin_extensions`) & Editor Metaboxes (`editor_panels`)
 
-### `admin_extensions` (`schema_version: 1`, `manifest_schema >= 3`)
+### `admin_extensions` (`schema_version: 1`, `manifest_schema == 4`)
 - **`columns` (`<= 16`):** Add custom entry-list columns (`local_key`, `label`, `type_keys`, `field_key`, `format`: `"text"|"badge"|"link"`, `order`, optional `action_id`). `local_key` must be unique `snake_case` and never occupy `core*`, `layout*`, `title`, `slug`, `status`, `version`, `id`, `author`, `comments`, `trash`, `quick_edit`, `post`, `page`, `category`, or `tag`.
 - **`dashboard_widgets` (`<= 8`):** `{ local_key, title, description?, kind: "stat"|"list"|"status"|"action", route_id?, action_id?, order, required_role: "admin"|"editor" }`. Any `action_id` must exist in `manifest.actions`.
 - **`admin_pages` (`<= 16`, plugin-only):**
@@ -63,7 +63,7 @@ Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode r
   - `render_mode: "iframe"` **requires** `route_id`; whenever `route_id` is set, the route **must** be `mount: "scoped"`, `method: "GET"`, `access: "admin" | "session"`, with **no** `:param` segments.
   - **Role Consistency:** `required_role: "editor"` cannot point to a route with `access: "admin"`.
 
-### `editor_panels` (`<= 16`, `manifest_schema >= 3`; `mode: "metabox"` requires `min_host_version`)
+### `editor_panels` (`<= 16`, `manifest_schema == 4`; `mode: "metabox"` requires `min_host_version`)
 - **`local_key`:** Must be unique across both `editor_panels` and `declarations.field_groups` (cannot start with `core:`/`layout:`).
 - **`mode: "action"`:** Requires non-empty `action_id` (existing in `manifest.actions`) and `button_label`; `min_edit_role` cannot be lower than the action's `required_role`.
 - **`mode: "metabox"`:**
