@@ -17,3 +17,9 @@ Replace examples with actual observed evidence. State missing tests and next act
 - **Failed smoke** — if checkout fails after activation, halt changes. Confirm current selection and revision. With rollback approval and no conflicting edit, reactivate the previous theme and verify checkout again. Record unresolved data impact.
 - **Permission loss** — on 401 or 403 keep the proposed change private, check state where permitted and ask the named operator to restore authorized access. Never retry with broader credentials.
 - **Intervening edit** — on a newer override, order or revision preserve both states, stop any restore and reconcile with the owner. Recheck affected QA before requesting changed scope.
+
+## Offline demo V2 delivery separation
+
+- Deliver the clean theme ZIP, offline V2 demo package (`demo.json` + `blueprint.json` + `terms.json` + `assets/` + optional `layouts.json`), Reading Blueprint, independent `SHA256SUMS`, and QA evidence record as separate artifacts.
+- Exclude author SQLite databases, credentials, tokens, customer/order data, and private test blocks or pages from all deliverables.
+- Record human review of literal demo copy, external/internal URLs, and image redistribution rights before handoff. Keep Panel deployment and `1.4.0` release actions separate until explicitly approved.

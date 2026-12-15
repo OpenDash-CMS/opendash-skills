@@ -21,6 +21,10 @@ Follow the [section rules](skills/opendash-theme-design/references/core-first.md
 
 The [connected authoring guide](skills/opendash-theme-authoring/references/remote-operations.md#portable-content-and-static-audit) covers static audits and preview-bound starter imports. These contracts were introduced by [CMS #773](https://github.com/OpenDash-CMS/opendash-cms/pull/773) at `6692b9912239f408a2116229e3c4ca0e095d1cb3`. The catalog pin identifies block data only. Check each operation on the live host before use. Offline tests cover requests, tool discovery and unsupported hosts. Verify real write authority, installation, reinstallation and browser behavior separately in an authorized test environment.
 
+## Offline demo V2 taxonomy data
+
+For offline theme demo packaging carrying selected public term descriptions and user field groups (`demo_version: 2`, `terms.json`), follow the capability probe, selection, Admin headroom (`15 KiB` term / `511 KiB` group), create-only preview/apply, and separate Reading Blueprint procedure in [blueprint-and-seed](skills/opendash-theme-authoring/references/blueprint-and-seed.md#offline-theme-demo-packages-v1-and-v2-taxonomy-data), the QA checklist in [verification-matrix](skills/opendash-theme-qa/references/verification-matrix.md#offline-demo-v2-taxonomy-checks), and the artifact-separation rules in [handoff](skills/opendash-theme-release/references/handoff.md#offline-demo-v2-delivery-separation).
+
 ## Work offline
 
 Use Python 3.11 and Git. Run these commands from a clean checkout. The last command requires CPython 3.11 on macOS or Linux and a new output directory outside the repository.
