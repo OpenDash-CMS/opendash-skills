@@ -24,7 +24,7 @@ If a source is inaccessible, request a safe export and continue with available e
 
 1. List routes and assign each to a page, archive, detail, system flow or shared part. Include empty, loading, error, long text and missing media behavior.
 2. Define semantic colors, heading/body type, spacing, radius and shadows in theme tokens. Specify focus, contrast, responsive scale and image ratios. Keep visible text editable.
-3. For each section record source, component ID, data binding, editing surface, reason, small-screen layout, fallback and gap. Confirm the live schema, allowed children and context with [authoring](../opendash-theme-authoring/SKILL.md). Mark unconfirmed candidates pending.
+3. For each section record source, component ID, data binding, editing surface, reason, small-screen layout, fallback and gap. Confirm the live schema, allowed children and context with [authoring](../opendash-theme-authoring/SKILL.md), and consult the [CMS rendering & capability matrix](../opendash-theme-authoring/references/cms-rendering-architecture.md#capability-and-non-goals-matrix) before designing workarounds or custom blocks. Mark unconfirmed candidates pending.
 4. Start with CMS records and Core blocks. Compose blocks in their parent before adding patterns or shared parts. Use design tokens and scoped CSS for presentation. Explain any capability gap before proposing a custom block or plugin.
 5. Hand back the brief, editing map, unresolved decisions, Home acceptance criteria and asset rights. Flag missing capabilities separately from design preferences.
 

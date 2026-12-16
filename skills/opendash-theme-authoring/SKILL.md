@@ -23,6 +23,7 @@ For portable themes use [typed references and separate optional starter data](re
 - Offline lookup by ID for blocks, expanded fields, types and sets [core-catalog.json](references/core-catalog.json). Load only relevant records. Always recheck active schemas before writing.
 
 - Package layout, `theme.json` fields, auto-discovery, `templates/plugins/` & asset paths: [theme-contract.md](./references/theme-contract.md)
+- CMS route-to-template wrapping (`page.html` + Commerce), `<head>` CSS cascade, Core block DOM/JS output, lifecycle traps (`assets[]`, media limits), and Capability Matrix: [cms-rendering-architecture.md](./references/cms-rendering-architecture.md)
 - Core blocks, `ThemePattern` restrictions & custom `block.json`: [studio-blocks-catalog.md](./references/studio-blocks-catalog.md)
 - Full HTML5 templates, flexible `<!-- od:layout {"key":"main"} -->`, `template-part/`, optional `templates/{plugins,commerce}/` overrides & MiniJinja helpers (`od_query`, `od_query_page`, `od_customer`, `od_products`, `od_product`, `od_product_reviews`, `od_cart`, `od_money`): [templates-and-helpers.md](./references/templates-and-helpers.md)
 - `design_tokens` (`--od-{color,font,radius,spacing,shadow}-*` + `--od-token-*`), `"tailwind": "runtime"`, self-hosted fonts/CSS/JS, `functions.js` & auto `.po` → `.mo`: [assets-js-and-functions.md](./references/assets-js-and-functions.md)
