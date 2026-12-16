@@ -423,6 +423,16 @@ HTML_POLYGLOT_PREFIXES = (b"<!doctype", b"<html", b"<script", b"<iframe", b"<bod
 CORE_BLOCK_COMMENT_RE = re.compile(r"<!--\s*/?od:(core/[a-z0-9-]+)(?=[\s{/]|-->)")
 STYLE_TAG_RE = re.compile(r"<style\b[^>]*>([\s\S]*?)</style>", re.I)
 PLURAL_DESIGN_TOKEN_RE = re.compile(r"--od-(colors|fonts|radii|spacings|shadows)-[a-z0-9_-]+")
+CORE_STRUCTURAL_LAYOUT_CLASSES = frozenset(
+    {"od-section", "od-section-inner", "od-row", "od-column", "od-stack"}
+)
+CORE_STRUCTURAL_LAYOUT_CLASS_RE = re.compile(
+    r"\.(od-(?:section-inner|section|row|column|stack))(?![a-zA-Z0-9_-])"
+)
+CSS_COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/")
+CSS_STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+CSS_CLASS_TOKEN_RE = re.compile(r"\.([a-zA-Z_-][a-zA-Z0-9_-]*)")
+CSS_ID_TOKEN_RE = re.compile(r"#[a-zA-Z_-][a-zA-Z0-9_-]*")
 
 
 def is_ignored_theme_entry(rel_posix: str, is_dir: bool = False) -> bool:
@@ -610,6 +620,90 @@ def _check_plural_design_tokens(rel: str, css_text: str, warnings: list[str] | N
         )
 
 
+def _check_unscoped_core_layout_css(
+    rel: str, css_text: str, warnings: list[str] | None
+) -> None:
+    if warnings is None:
+        return
+    cleaned = CSS_STRING_RE.sub('""', CSS_COMMENT_RE.sub(" ", css_text))
+    stack: list[tuple[str, str]] = []
+    buf: list[str] = []
+    paren_depth = 0
+    offending: list[str] = []
+
+    for ch in cleaned:
+        if stack and stack[-1][0] == "at_skip":
+            if ch == "{":
+                stack.append(("at_skip", ""))
+            elif ch == "}":
+                stack.pop()
+            continue
+
+        if ch == "(":
+            paren_depth += 1
+            buf.append(ch)
+        elif ch == ")":
+            paren_depth = max(0, paren_depth - 1)
+            buf.append(ch)
+        elif ch == ";" and paren_depth == 0:
+            buf.clear()
+        elif ch == "{" and paren_depth == 0:
+            header = " ".join("".join(buf).split())
+            buf.clear()
+            if header.startswith("@"):
+                low_h = header.lower()
+                if low_h.startswith(
+                    (
+                        "@keyframes",
+                        "@-webkit-keyframes",
+                        "@font-face",
+                        "@property",
+                        "@page",
+                        "@counter-style",
+                    )
+                ):
+                    stack.append(("at_skip", ""))
+                else:
+                    outer_prefix = stack[-1][1] if stack else ""
+                    stack.append(("at_group", outer_prefix))
+            else:
+                outer_prefix = stack[-1][1] if stack else ""
+                for raw_part in header.split(","):
+                    part = raw_part.strip()
+                    if not part:
+                        continue
+                    if "&" in part and outer_prefix:
+                        full_sel = part.replace("&", outer_prefix)
+                    elif outer_prefix:
+                        full_sel = f"{outer_prefix} {part}"
+                    else:
+                        full_sel = part
+                    if CORE_STRUCTURAL_LAYOUT_CLASS_RE.search(full_sel):
+                        classes = set(CSS_CLASS_TOKEN_RE.findall(full_sel))
+                        has_custom_class = bool(classes - CORE_STRUCTURAL_LAYOUT_CLASSES)
+                        has_id = bool(CSS_ID_TOKEN_RE.search(full_sel))
+                        has_attr = "[" in full_sel and "]" in full_sel
+                        if not (has_custom_class or has_id or has_attr):
+                            offending.append(part)
+                next_prefix = (
+                    header.replace("&", outer_prefix)
+                    if ("&" in header and outer_prefix)
+                    else (f"{outer_prefix} {header}".strip() if outer_prefix else header)
+                )
+                stack.append(("rule", next_prefix))
+        elif ch == "}" and paren_depth == 0:
+            buf.clear()
+            if stack:
+                stack.pop()
+        else:
+            buf.append(ch)
+
+    if offending:
+        warnings.append(
+            f"{rel}: unscoped Core layout selector '{offending[0]}' overrides global Studio block layout (BX11); scope under a theme region class"
+        )
+
+
 def _check_html_layout_and_cdns(
     rel: str, text: str, errors: list[str], warnings: list[str] | None = None
 ) -> None:
@@ -627,6 +721,7 @@ def _check_html_layout_and_cdns(
 
     for style_match in STYLE_TAG_RE.finditer(text):
         _check_plural_design_tokens(rel, style_match.group(1), warnings)
+        _check_unscoped_core_layout_css(rel, style_match.group(1), warnings)
 
     if not parser.layout_opens and not parser.layout_closes:
         return
@@ -1333,6 +1428,7 @@ def _check_theme_dir_contents(theme_dir: Path, *, zero_theme_options: bool = Fal
                 for m in CSS_EXTERNAL_URL_RE.finditer(css_text):
                     errors.append(f"{rel}: external CSS @import/url load ({urlsplit(m.group(1)).netloc}) is disallowed")
                 _check_plural_design_tokens(rel, css_text, warnings)
+                _check_unscoped_core_layout_css(rel, css_text, warnings)
 
     return {
         "ok": len(errors) == 0,
@@ -1671,6 +1767,44 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("require flatten=true", joined)
             self.assertIn("core/taxonomy_filter_bar", joined)
             self.assertIn("cyclic use_field_set reference", joined)
+
+    def test_unscoped_core_layout_css_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "theme"
+            root.mkdir()
+            self._write_minimal_valid_theme(root)
+            assets = root / "assets"
+            assets.mkdir()
+            css_path = assets / "style.css"
+            css_path.write_text(
+                "\n".join(
+                    [
+                        ".od-theme-band > .od-row { gap: 1rem; }",
+                        '[data-band="hero"] .od-section { padding: 2rem; }',
+                        "#hero .od-column { min-width: 0; }",
+                        "@keyframes pulse { 0% { opacity: 0; } 100% { opacity: 1; } }",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            clean_res = check_theme_dir(root)
+            self.assertTrue(clean_res["ok"])
+            self.assertFalse(
+                any("unscoped Core layout selector" in w for w in clean_res["warnings"])  # type: ignore[arg-type]
+            )
+
+            for bad_css in (
+                ".od-row { display: grid; }\n",
+                "@media (max-width: 767px) { main .od-section { padding: 1rem; } }\n",
+            ):
+                with self.subTest(css=bad_css.strip()):
+                    css_path.write_text(bad_css, encoding="utf-8")
+                    warn_res = check_theme_dir(root)
+                    self.assertTrue(warn_res["ok"])
+                    self.assertTrue(
+                        any("unscoped Core layout selector" in w for w in warn_res["warnings"])  # type: ignore[arg-type]
+                    )
 
 
 def main(argv: list[str] | None = None) -> int:
