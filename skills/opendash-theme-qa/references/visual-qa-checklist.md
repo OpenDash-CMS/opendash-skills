@@ -9,9 +9,12 @@
 | **Mobile** | `390 × 844` | Clean single-column rhythm (`16px`–`20px` side padding), scaled display headings, working mobile drawer (`aria-expanded`, `Escape`, backdrop click, focus restoration), tap targets `>= 44 × 44px`. |
 | **Narrow Reflow** | `320 × 568` | `document.documentElement.scrollWidth <= clientWidth` (`0px` overflow); wide `<table>` and `<pre><code>` blocks scroll inside bounded `overflow-x: auto` wrappers with visible scrollbars. |
 
+- **Wide-Screen Cap Check (`> 1440px`, e.g., `1680–1920px`):** When converting a reference with boxed containers or mixed full-bleed/boxed bands, spot-check at a width wider than `1440px` to verify `max-width` container caps hold without unintended grid stretching.
+
 ## 2. Asset, Security & Content Integrity Gate
 
 - **Zero External Leaks:** `performance.getEntriesByType("resource")` shows only same-origin (`location.origin`) or `data:` URLs — zero `cdn.tailwindcss.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, or hotlinked Stitch image URLs. Any packaged audio (`mp3`/`wav`/`ogg`), 3D (`glb`/`gltf`), or `pdf` assets return `200`, `X-Content-Type-Options: nosniff`, and render without `sandbox` blocking on PDFs.
+- **Real Asset Format, Font Weight & Standalone SVG Integrity:** Downloaded images match their actual MIME/byte signature (no mislabeled AVIF/WebP bytes or HTML error pages under `.png`/`.jpg` extensions), `@font-face` declarations match each `.woff2` file's real weight/style metrics, and exported standalone SVGs render cleanly via `<img>` URLs with intact `xmlns`, `viewBox`, and `<defs>`.
 - **Customer Session & Plugin Template Isolation:** When using `od_customer()` or `templates/plugins/<plugin_id>/*.html`, verify guest requests do not see signed-in customer data (`Vary: Cookie`, no stale cached HTML across users), and `od_customer_session` never authenticates against `/admin`.
 - **Design Token Wiring:** Verified rendered `:root` contains singular `--od-{color,font,radius,spacing,shadow}-*` variables matching `theme.json` (and bridged `--od-token-*` classes apply expected contrast/colors).
 - **Non-Active Preview Integrity (`--preview-theme`):** When verifying a newly forked or authored theme prior to owner-approved activation, Playwright keeps real origin + HTTP status (incl. `404` checks) + exact server CSP headers via `POST /api/v1/themes/{slug}/preview` and fetches unhashed assets via `GET /api/v1/themes/{slug}/assets/{*path}` with `0` asset `404`s and `0` Bearer headers exposed on subresources.
@@ -37,3 +40,11 @@ Verify built-in pages, HTML and CSS overrides and the read-only precedence of ex
 Check /cart, /checkout, /order-received, /orders/lookup, /account, /account/orders and /downloads/claim. Verify the correct final route and components at all four widths. Test two independent product pickers, stock and discount transitions, keyboard navigation, private cache headers and anonymous versus authenticated visibility. Keep receipt and download credentials out of screenshots and logs.
 
 Only on a disposable shop, complete COD, QR, mixed and digital orders and test a second customer against the first customer's resources. Reopen each saved document, try an invalid checkout and confirm the previous version remains. Verify the exported files on a fresh destination. Empty and anonymous states alone do not establish successful checkout or authorization.
+
+## 4. Motion, Stateful Comparison & Visual Repair Triage
+
+Follow [source inspection & motion taxonomy](../../opendash-theme-design/references/source-inspection-and-motion.md) when comparing animated or stateful references:
+
+- **Real-Input Verification:** Drive scroll reveals, sticky/pinned scenes, tabs, drawers, carousels, and hover states with real visitor inputs (wheel, touch, keyboard, pointer — not only scripted `scrollTo`) at matched viewports and scroll offsets.
+- **Three-Phase Motion & Recovery Checks:** Compare animated regions in **initial, active, and settled** states, including reverse scroll and navigate-away/back recovery. Confirm `0px` horizontal overflow, zero permanently hidden (`opacity: 0`) content, and clean `prefers-reduced-motion: reduce` fallback; disclose unimplemented shader/canvas effects explicitly.
+- **Visual Repair Triage Order:** Repair defects in strict order: (1) geometry, structure & missing sections/layers → (2) real loaded font/weight & wrapping → (3) asset crop, format & standalone SVG rendering → (4) spacing & surface contrast → (5) motion timing & transitions.

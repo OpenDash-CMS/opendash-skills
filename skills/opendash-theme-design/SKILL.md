@@ -12,7 +12,7 @@ Work read-only. Return a design brief to the caller. Never create content or cha
 ## Collect only relevant inputs
 
 - Text or brand kit — extract goal, audience, main action, language, permitted fonts, colors and logo variants. Mark inferred choices for review.
-- URL or existing theme — inspect only authorized pages and supplied assets. Inventory shared parts, overrides, actual content types, menu slots and empty states. Record which edits must survive a redesign.
+- URL or existing theme — inspect only authorized pages and supplied assets. Inventory shared parts, overrides, actual content types, menu slots and empty states. Record which edits must survive a redesign. Follow [source inspection, asset hygiene & motion taxonomy](references/source-inspection-and-motion.md) for rule-based viewport sweeps (including wider than desktop), real-input scroll/state checks, duplicate builder-DOM filtering, real asset/font/SVG checks, and motion-driver classification.
 - Screenshot — capture viewport, reading order, alignment, spacing, type hierarchy and image crop. Label inferred breakpoints and hidden interactions. Request missing states only when they affect the design.
 - Figma — use available read-only tools for selected frames, components, variables and constraints. Otherwise request a frame export and asset list.
 - Stitch — use [extraction rules](../opendash-stitch-to-theme/references/stitch-extraction-rules.md) for supplied IDs or exports. Use [mapping examples](../opendash-stitch-to-theme/references/ia-mapping-matrix.md) as candidates only.
@@ -23,7 +23,7 @@ If a source is inaccessible, request a safe export and continue with available e
 ## Produce a buildable plan
 
 1. List routes and assign each to a page, archive, detail, system flow or shared part. Include empty, loading, error, long text and missing media behavior.
-2. Define semantic colors, heading/body type, spacing, radius and shadows in theme tokens. Specify focus, contrast, responsive scale and image ratios. Keep visible text editable.
+2. Define semantic colors, heading/body type, spacing, radius and shadows in theme tokens. Specify focus, contrast, responsive scale and image ratios. Keep visible text editable. For existing or animated references, record observed motion drivers (`time`, `scroll reveal`, `continuous scroll`, `click/hover`, `pointer/canvas`), real loaded font weights, and shared-component states before locking tokens or scaling across sections.
 3. For each section record source, component ID, data binding, editing surface, reason, small-screen layout, fallback and gap. Confirm the live schema, allowed children and context with [authoring](../opendash-theme-authoring/SKILL.md), and consult the [CMS rendering & capability matrix](../opendash-theme-authoring/references/cms-rendering-architecture.md#capability-and-non-goals-matrix) before designing workarounds or custom blocks. Mark unconfirmed candidates pending.
 4. Start with CMS records and Core blocks. Compose blocks in their parent before adding patterns or shared parts. Use design tokens and scoped CSS for presentation. Explain any capability gap before proposing a custom block or plugin.
 5. Hand back the brief, editing map, unresolved decisions, Home acceptance criteria and asset rights. Flag missing capabilities separately from design preferences.

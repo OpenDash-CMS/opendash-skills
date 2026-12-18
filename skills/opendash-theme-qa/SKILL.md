@@ -61,7 +61,7 @@ Check [list navigation](references/verification-matrix.md#list-navigation) on pu
 
 ### 3. Stitch Visual Comparison, Customer Isolation & Studio Round-Trip
 Read [visual-qa-checklist.md](./references/visual-qa-checklist.md) and complete:
-1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens (delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large).
+1. **Visual Fidelity Diff:** Compare captured screenshots against the Stitch reference screens (delegating bulk `>= 3`-image comparisons to a `flash` subagent if session context is large). Compare matched viewports, scroll positions, and interaction states using the Visual Repair Triage Order, wide-screen `max-width` spot-check, and real-input motion/state checks in [visual-qa-checklist.md](./references/visual-qa-checklist.md).
 2. **Override Awareness (`shadowed_by_studio_override`):** If template/part updates on disk do not appear on rendered routes, inspect Studio overrides. Preserve them. Only reset approved keys on a disposable site after backup and explicit permission.
 3. **Customer & Plugin Template Isolation (when `od_customer()` or `templates/plugins/` is used):** Verify guest vs authenticated `od_customer_session` states render distinctly with `Vary: Cookie` / no cross-user leakage and zero access to `/admin`.
 4. **OpenDash Studio Mode 1** — Open `#/studio` and preview the header and footer. Follow the zero-options checks in the editing map. For existing options, test reversible edits only on an authorized disposable site.

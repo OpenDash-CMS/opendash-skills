@@ -55,6 +55,9 @@ Reference `var(--od-color-primary)` or Tailwind's bridged `var(--od-token-color-
 2. **Zero External Font/Icon CDNs:**
    - Package `.woff2` subsets (including Latin + Vietnamese coverage when targeting `en`/`vi`) in `assets/fonts/` with `FONT-LICENSES.txt`.
    - Use relative URLs inside `assets/style.css`: `url('./fonts/inter-latin-vietnamese.woff2') format('woff2')` with `font-display: swap`.
+   - Verify each `.woff2` file's actual weight and style before declaring `@font-face` (avoid declaring a static `500` file as `400` or as a variable range), and match real loaded font metrics before adjusting widths to fix line wrapping.
+   - Verify actual downloaded image bytes and `Content-Type` rather than trusting URL extensions (CDNs may serve AVIF/WebP under `.png`/`.jpg` URLs or return HTTP `200` HTML error pages).
+   - Ensure exported standalone `icons/*.svg` and `assets/*.svg` retain `xmlns="http://www.w3.org/2000/svg"`, `viewBox`, and all referenced `<defs>` (`linearGradient`, `mask`, `clipPath`, `symbol`, `filter`), and confirm they render through standalone `<img>` URLs as well as inline.
 3. **Enqueuing Styles & Scripts in `theme.json`:**
    ```json
    "styles": [
@@ -65,6 +68,7 @@ Reference `var(--od-color-primary)` or Tailwind's bridged `var(--od-token-color-
    ]
    ```
    - Relative ES module imports (`import { initDrawer } from './drawer.mjs'`) inside `assets/*.mjs` work seamlessly when `"module": true`.
+   - For progressive-enhancement motion in `assets/*.mjs`, prefer CSS first, keep content readable without JS, honor `prefers-reduced-motion: reduce`, clean up observers and `requestAnimationFrame` loops on teardown, and avoid DOM mutations that break Studio editing.
 
 ---
 
