@@ -8,12 +8,12 @@ Resolve the active site catalog with MCP `list_blocks` and `get_block_schema` be
 | column | row | span, row_span, order, text_align, v_align, sticky, sticky_offset, z_index, surface, radius, padding, margin | span uses a 12-track parent. Use a stack inside for gap. |
 | stack | Page or product-card | direction, wrap, align, justify, gap, max_width, center_box, surface, radius, z_index, padding, margin | Flex, not a column grid |
 | card | General page | media_position, image, icon, surface, align, card_link | No product context |
-| product-card | Standalone, product-list or related-products | Product target and child layout | One form, at most one quantity and one variant picker. No nested card. |
-| product-list | Page | layout, columns, gap, padding, margin, carousel controls | aspect_ratio and card_surface style default cards only |
-| related-products | Product | columns, gap, limit, padding, margin | Grid with default or custom card |
+| product-card | Standalone, product-list or related-products | Product target, surface, spacing and child layout | One form, at most one quantity and one variant picker; accepts product-* sub-blocks plus heading, text, divider, spacer, icon, badge, entry-* and commerce-condition. No nested card. |
+| product-list | Page | layout, columns, gap, carousel controls, padding, margin | aspect_ratio and card_surface style default cards only |
+| related-products | Product or page | product_target, layout (`grid`/`row`/`slider`), columns, gap, limit, carousel controls, padding, margin | Grid/row/slider with default or custom card |
 | product-gallery | Product or product-card | Product media, thumbnails enabled inside card | Inside card uses the current product. No local ratio control there. |
-| product-price | Inside card | label and current variant price | No typography override |
-| product-add-to-cart | Inside card | button_label, sticky_mobile | Form owned by card |
+| product-price | Inside card | label, show_compare_at, show_discount_badge, show_flash_badge, margin | No typography override |
+| product-add-to-cart | Inside card | button_label, show_buy_now, buy_now_label, show_wishlist, show_compare, show_quick_view, margin | Form owned by card |
 
 Use theme typography and hover rules where no local field exists. Do not send custom style properties. For a vertical card put image, title, price and button inside a stack with direction column. For a horizontal card use a grid_12 row with two columns of span 5 and 7, image on the left and the same inner stack on the right. Keep the picker and quantity in that stack for variable products.
 
