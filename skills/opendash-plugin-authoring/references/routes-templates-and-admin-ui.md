@@ -70,3 +70,21 @@ Installed plugins expose day-2 operational endpoints (`Role::Admin`, Safe Mode r
   - Must declare `fields` (`1..=32` declarative items) and/or `render_route_id` (`height` optional `120..=2000` px).
   - Declarative `fields[]` support types `"text"`, `"textarea"`, `"number"`, `"checkbox"`, and `"select"` (`1..=100` options with `value` `<= 64` chars).
   - Cross-validation: `render_route_id` must be a parameterless `Scoped` `GET` route (`admin` or `session`), `min_view_role: "editor"` cannot reference an `admin` route, `save_action_id` must exist in `manifest.actions`, and `min_edit_role` cannot be lower than `save_action_id`'s `required_role`.
+
+---
+
+## 5. Declarative Admin & Login UI Slots (`FilterAdminUi`, `min_host_version >= 0.7.1`)
+
+Plugins (and Active Theme `functions.js`) on `manifest_schema: 4` with `min_host_version >= "0.7.1"` can inject safe, declarative UI fragments into Admin and Login screens without shipping arbitrary Admin JS:
+
+| Filter Hook | Placement & Rules |
+| --- | --- |
+| `filter:admin/login_slot` | Unauthenticated Login page slot. Allowed `position`: `"before_form"`, `"after_form"`, `"footer"` (**never** `"inside_form"`). Allowed button variants: `"secondary"` or `"ghost"` (**never** `"primary"`). External links must be `https://` without userinfo (host displays destination domain). Quick-Fill controls apply only when `mode === "login"`. |
+| `filter:admin/notices` | Dismissible/contextual banners on authenticated Admin views; links restricted to relative `/` or `#/...`. |
+| `filter:admin/shell_slot` | Declarative shell slots around authenticated Admin chrome; links restricted to relative `/` or `#/...`. |
+| `filter:admin/row_actions` | Per-row action buttons in content lists. Evaluated in batches of up to `100` entry IDs per load; requires `"content_read"` capability and role compatibility. Action clicks are re-verified server-side at `POST /api/admin/content-types/{type_key}/entries/{id}/admin-actions/{plugin_id}/{action_id}`. |
+
+### Read-Only & Safe Mode Constraints
+- Executed via the `public_render` semaphore (max `8` subscribers, `800ms`/call, `1500ms`/phase budget).
+- Strictly **read-only**: forbids DB writes, KV writes, HTTP egress, media writes, job enqueues, and skips `plugin_logs` DB writes.
+- Recovery Safe Mode (`--safe-mode`) disables all Admin/Login UI slots and Auth guards so administrators can never be locked out.

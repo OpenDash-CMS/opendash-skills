@@ -20,8 +20,8 @@ Before authoring a plugin, probe the target OpenDash host's live contract:
 ## Modular Reference Map (Load Only What You Need)
 
 - Package layout, ceilings, `manifest.json` (`23` keys), `permissions` (`26` keys), `manifest_schema` `4` & `public_assets`: [plugin-manifest-and-packaging.md](./references/plugin-manifest-and-packaging.md)
-- Warm Worker Pool, Boa JS runtime signatures, `od.db.*` SQLite, `od.jobs.*`, `od.emit`/`applyFilters`, `od.customer.*`, `od.commerce.*` + `filter:commerce/checkout_redirect`, `od.media.*`, `od.taxonomy.*`, `od.crypto.*`, `od.mail.send`, `od.http.request`: [js-runtime-db-and-jobs.md](./references/js-runtime-db-and-jobs.md)
-- HTTP `routes` (`mount: root|scoped`, `accepts_multipart`, cookies/redirects), `31` action vs `28` route capabilities, 3-tier `templates/*.html`, `admin_extensions.admin_pages` & `editor_panels` metaboxes: [routes-templates-and-admin-ui.md](./references/routes-templates-and-admin-ui.md)
+- Warm Worker Pool, Boa JS runtime signatures, `62` hooks/filters (Core + Wave 1–3, `min_host_version >= 0.7.1`, reserved `commerce/*` emit rule), `od.db.*` SQLite, `od.jobs.*`, `od.emit`/`applyFilters`, `od.customer.*`, `od.commerce.*`, `od.media.*`, `od.taxonomy.*`, `od.crypto.*`, `od.mail.send`, `od.http.request`: [js-runtime-db-and-jobs.md](./references/js-runtime-db-and-jobs.md)
+- HTTP `routes` (`mount: root|scoped`, `accepts_multipart`, cookies/redirects), `31` action vs `28` route capabilities, 3-tier `templates/*.html`, `admin_extensions.admin_pages`, `editor_panels` metaboxes & declarative Admin/Login UI slots (`filter:admin/*`, `min_host_version >= 0.7.1`): [routes-templates-and-admin-ui.md](./references/routes-templates-and-admin-ui.md)
 
 ---
 

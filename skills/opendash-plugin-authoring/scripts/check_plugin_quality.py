@@ -4,7 +4,7 @@
 Catches common AI plugin-authoring mistakes before `opendash check plugin`:
 - Unknown or missing `manifest.json` keys (23 top-level keys, `api_version: 1`, `validate_package_id`)
 - Unknown `permissions` keys (26 allowlisted fields), `network` scopes, `content_*_private` grants
-- Strict `manifest_schema` 4 and `min_host_version` upgrade gates (`0.1.1` for lifecycle)
+- Strict `manifest_schema` 4 and `min_host_version` upgrade gates (`0.1.1` for lifecycle, `0.2.0` for Commerce ABI, `0.7.1` for Wave 1–3 hooks/filters)
 - Schema 4 `public_assets` 14-extension allowlist (<= 5 segments, no .svg, 2 MiB text / 8 MiB binary)
 - Route (`<= 32`, `mount: root|scoped`, `accepts_multipart`, 28 caps) & Action (31 caps, purge/restore isolation) rules
 - Cross-validation for `admin_extensions` (`columns`, `dashboard_widgets`, `admin_pages`) & `editor_panels` (`action`, `metabox`)
@@ -117,6 +117,26 @@ CORE_HOOKS = {
     "plugin/after_disable",
     "settings/after_save",
     "theme/after_activate",
+    # Wave 1 (v0.7.1)
+    "auth/after_login",
+    "auth/login_failed",
+    "auth/after_logout",
+    "user/after_create",
+    "user/after_update",
+    "user/after_delete",
+    "customer/after_register",
+    "customer/after_login",
+    "customer/after_update",
+    "customer/after_delete",
+    "mail/after_send",
+    "mail/send_failed",
+    # Wave 2 (v0.7.1)
+    "content/after_trash",
+    "content/after_restore",
+    "media/after_upload",
+    "media/after_delete",
+    "taxonomy/after_save",
+    "taxonomy/after_delete",
 }
 CORE_FILTERS = {
     "filter:content/prepare_save",
@@ -126,7 +146,67 @@ CORE_FILTERS = {
     "filter:render/head",
     "filter:render/footer",
     "filter:render/slot",
+    # Wave 1 (v0.7.1)
+    "filter:admin/login_slot",
+    "filter:admin/notices",
+    "filter:admin/shell_slot",
+    "filter:admin/row_actions",
+    "filter:auth/before_login",
+    "filter:customer/before_register",
+    "filter:mail/before_send",
+    # Wave 2 (v0.7.1)
+    "filter:content/render_html",
+    "filter:nav/menu_items",
+    "filter:media/before_upload",
+    "filter:taxonomy/prepare_save",
+    "filter:seo/robots_txt",
+    "filter:seo/sitemap_entries",
+    "filter:public/not_found",
 }
+WAVE1_V071_EVENTS = {
+    "filter:admin/login_slot",
+    "filter:admin/notices",
+    "filter:admin/shell_slot",
+    "filter:admin/row_actions",
+    "filter:auth/before_login",
+    "auth/after_login",
+    "auth/login_failed",
+    "auth/after_logout",
+    "user/after_create",
+    "user/after_update",
+    "user/after_delete",
+    "filter:customer/before_register",
+    "customer/after_register",
+    "customer/after_login",
+    "customer/after_update",
+    "customer/after_delete",
+    "filter:mail/before_send",
+    "mail/after_send",
+    "mail/send_failed",
+}
+WAVE2_V071_EVENTS = {
+    "content/after_trash",
+    "content/after_restore",
+    "filter:content/render_html",
+    "filter:nav/menu_items",
+    "filter:media/before_upload",
+    "media/after_upload",
+    "media/after_delete",
+    "filter:taxonomy/prepare_save",
+    "taxonomy/after_save",
+    "taxonomy/after_delete",
+    "filter:seo/robots_txt",
+    "filter:seo/sitemap_entries",
+    "filter:public/not_found",
+}
+WAVE3_COMMERCE_V071_EVENTS = {
+    "filter:commerce/cart_validation",
+    "commerce/order_refunded",
+    "commerce/low_stock",
+    "commerce/review_submitted",
+    "commerce/review_approved",
+}
+V071_HOOK_EVENTS = WAVE1_V071_EVENTS | WAVE2_V071_EVENTS | WAVE3_COMMERCE_V071_EVENTS
 
 ROUTE_CAPABILITIES = {
     "kv_read",
@@ -418,6 +498,7 @@ SNAKE_KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 HOOK_SEG_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 RESERVED_HOOK_NS = {"core", "action", "route", "cron", "job"}
+RESERVED_EMIT_HOOK_NS = RESERVED_HOOK_NS | {"commerce"}
 PARAM_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]{0,31}$")
 REL_SAFE_SEG_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 REL_SAFE_FILE_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -531,14 +612,18 @@ def _parse_semver_tuple(raw: str) -> tuple[int, int, int] | None:
     return (major, minor, patch)
 
 
-def _valid_custom_hook_or_filter(name: str, allow_wildcard: bool = False) -> bool:
-    if name in CORE_HOOKS or name in CORE_FILTERS or name == "plugin/manual_run":
+def _valid_custom_hook_or_filter(name: str, allow_wildcard: bool = False, for_emit: bool = False) -> bool:
+    trimmed = name.strip()
+    if for_emit and trimmed == "*":
+        return True
+    if trimmed in CORE_HOOKS or trimmed in CORE_FILTERS or trimmed == "plugin/manual_run":
         return False
-    body = name[len("filter:") :] if name.startswith("filter:") else name
+    body = trimmed[len("filter:") :] if trimmed.startswith("filter:") else trimmed
     if "/" not in body:
         return False
     ns, ev = body.split("/", 1)
-    if "/" in ev or ns in RESERVED_HOOK_NS or not HOOK_SEG_RE.fullmatch(ns):
+    reserved = RESERVED_EMIT_HOOK_NS if for_emit else RESERVED_HOOK_NS
+    if "/" in ev or ns in reserved or not HOOK_SEG_RE.fullmatch(ns):
         return False
     if allow_wildcard and ev == "*":
         return True
@@ -1160,14 +1245,17 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
     if len(emit_patterns) > 64:
         errors.append("permissions.custom_hooks_emit exceeds max 64 patterns")
     for pat in emit_patterns:
-        if not isinstance(pat, str) or not _valid_custom_hook_or_filter(pat, allow_wildcard=True):
-            errors.append(f"permissions.custom_hooks_emit: invalid pattern {pat!r}")
+        if not isinstance(pat, str) or not _valid_custom_hook_or_filter(pat, allow_wildcard=True, for_emit=True):
+            errors.append(f"permissions.custom_hooks_emit: invalid or reserved pattern {pat!r} (commerce/* and core namespaces cannot be emitted by plugins)")
 
     # Hooks & filters checks
     hooks = manifest.get("hooks") or []
     filters = manifest.get("filters") or []
+    uses_v071_hooks = False
     for h in hooks:
         ev = h.get("event") if isinstance(h, dict) else h
+        if isinstance(ev, str) and ev in V071_HOOK_EVENTS:
+            uses_v071_hooks = True
         if not isinstance(ev, str) or (ev not in CORE_HOOKS and not _valid_custom_hook_or_filter(ev)):
             errors.append(f"hooks: invalid event {ev!r}")
     uses_commerce_filter = False
@@ -1175,6 +1263,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         ev = f.get("event") if isinstance(f, dict) else f
         if isinstance(ev, str) and ev == "filter:commerce/checkout_redirect":
             uses_commerce_filter = True
+        if isinstance(ev, str) and ev in V071_HOOK_EVENTS:
+            uses_v071_hooks = True
         if not isinstance(ev, str) or (ev not in CORE_FILTERS and (not ev.startswith("filter:") or not _valid_custom_hook_or_filter(ev))):
             errors.append(f"filters: invalid filter {ev!r}")
 
@@ -1297,6 +1387,8 @@ def _check_plugin_dir_contents(plugin_dir: Path) -> dict[str, object]:
         errors.append("Lifecycle permissions (content_trash_read, content_restore, content_purge) require min_host_version >= 0.1.1")
     if uses_commerce_v020 and (min_host_tuple is None or min_host_tuple < (0, 2, 0)):
         errors.append("Commerce host ABI (commerce_read/commerce_write, filter:commerce/checkout_redirect) requires min_host_version >= 0.2.0")
+    if uses_v071_hooks and (min_host_tuple is None or min_host_tuple < (0, 7, 1)):
+        errors.append("Wave 1-3 hooks/filters (Admin/Login UI, Auth, Mail, Wave 2 Content/Nav/Media/Taxonomy/SEO, Wave 3 Commerce) require min_host_version >= 0.7.1")
 
     # public_assets & schema-4 forbidden legacy files
     pub_assets = manifest.get("public_assets")
@@ -1775,6 +1867,89 @@ class _SelfTests(unittest.TestCase):
             self.assertIn("may only reference 'core/*' field sets", joined)
             self.assertIn("require flatten=true", joined)
             self.assertIn("loop_item-compatible block cannot use field set 'core/product_query'", joined)
+
+    def test_validates_v071_hooks_and_reserved_commerce_emit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ok_manifest = {
+                "id": "v071-hooks-demo",
+                "version": "1.0.0",
+                "api_version": 1,
+                "manifest_schema": 4,
+                "min_host_version": "0.7.1",
+                "name": "Wave 1-3 Hooks Demo",
+                "entrypoint": "plugin.js",
+                "permissions": {
+                    "custom_hooks_emit": ["*", "v071_demo/*", "filter:v071_demo/*"],
+                },
+                "hooks": [
+                    "auth/after_login",
+                    "content/after_trash",
+                    "commerce/order_paid",
+                    "commerce/order_refunded",
+                    "commerce/low_stock",
+                    "commerce/review_submitted",
+                    "commerce/review_approved",
+                ],
+                "filters": [
+                    "filter:admin/login_slot",
+                    "filter:content/render_html",
+                    "filter:commerce/cart_validation",
+                ],
+            }
+            (root / "manifest.json").write_text(json.dumps(ok_manifest), encoding="utf-8")
+            (root / "plugin.js").write_text(
+                'od.addFilter("filter:admin/login_slot", (value, ctx, env) => value);\n'
+                'od.addFilter("filter:commerce/cart_validation", (decision, ctx, env) => decision);\n',
+                encoding="utf-8",
+            )
+            ok_res = check_plugin_dir(root)
+            self.assertTrue(ok_res["ok"], ok_res)
+
+            # Older min_host_version and reserved commerce/* emits must fail
+            bad_manifest = dict(
+                ok_manifest,
+                min_host_version="0.6.0",
+                permissions={
+                    "custom_hooks_emit": [
+                        "commerce/*",
+                        "commerce/order_paid",
+                        "filter:commerce/*",
+                        "filter:commerce/shipping_rates",
+                    ]
+                },
+            )
+            (root / "manifest.json").write_text(json.dumps(bad_manifest), encoding="utf-8")
+            bad_res = check_plugin_dir(root)
+            self.assertFalse(bad_res["ok"])
+            joined = "\n".join(bad_res["errors"])  # type: ignore[arg-type]
+            self.assertIn("min_host_version >= 0.7.1", joined)
+            self.assertIn("'commerce/*'", joined)
+            self.assertIn("'commerce/order_paid'", joined)
+            self.assertIn("'filter:commerce/*'", joined)
+            self.assertIn("'filter:commerce/shipping_rates'", joined)
+
+            # Each individual wave event must trigger the v0.7.1 gate
+            for sample_hook, sample_filter in [
+                ("mail/after_send", None),
+                (None, "filter:public/not_found"),
+                ("commerce/low_stock", None),
+            ]:
+                m = {
+                    "id": "v071-gate-check",
+                    "version": "1.0.0",
+                    "api_version": 1,
+                    "manifest_schema": 4,
+                    "min_host_version": "0.6.0",
+                    "name": "Gate Check",
+                    "entrypoint": "plugin.js",
+                    "hooks": [sample_hook] if sample_hook else [],
+                    "filters": [sample_filter] if sample_filter else [],
+                }
+                (root / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+                res = check_plugin_dir(root)
+                self.assertFalse(res["ok"])
+                self.assertIn("min_host_version >= 0.7.1", "\n".join(res["errors"]))  # type: ignore[arg-type]
 
 
 def main(argv: list[str] | None = None) -> int:
