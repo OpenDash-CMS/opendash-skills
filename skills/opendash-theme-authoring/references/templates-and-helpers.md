@@ -56,6 +56,7 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
 | Helper / Filter | Signature & Usage | Purpose |
 | --- | --- | --- |
 | `od_head()` | `{{ od_head() }}` inside `<head>` | Injects SEO `<title>`, canonical/meta/OG/JSON-LD tags, `<style id="od-theme-tokens">`, `opendash-tailwind.css`, and head styles/scripts. |
+| `od_hook(slot, args?)` | `{{ od_hook("product_after_price") }}` | Emits a public render slot filtered by `filter:render/slot` (convention slots active on public routes only; deduplicated per render). |
 | `od_footer()` | `{{ od_footer() }}` before `</body>` | Injects conditional `/assets/opendash-blocks.js`, deferred footer scripts, and the 0-JS Public Admin Bar for logged-in editors/admins. |
 | `od_part(key)` | `{{ od_part("header") }}` | Renders a declared or auto-discovered `template-part/<key>.html` (respecting active Studio Mode 1 overrides). |
 | `od_content()` | `{{ od_content() }}` | Renders sanitized entry body HTML + embedded Builder blocks on single/page routes. |
@@ -103,6 +104,21 @@ Every root template (`index.html`, `page.html`, `single*.html`, `archive*.html`,
   - `pagination`: `{ current_page, total_pages, total_items, prev_url, next_url, pages }`
   - `term` (on `taxonomy*.html`): `{ id, taxonomy, slug, name, description, url, featured_image }`
   - `search_query` (on `search.html`): Sanitized query string `?s=...`
+
+## Standard `od_hook` Convention Slots (`v0.7.1+`)
+
+Themes can place the `16` standard `{{ od_hook("<slot>") }}` convention slots so plugins extend editorial and storefront templates predictably without modifying theme files:
+
+| Group | Slots |
+| --- | --- |
+| **Editorial & Shell (`6`)** | `body_open`, `header_after`, `footer_before`, `entry_before_content`, `entry_after_content`, `archive_before_loop` |
+| **Commerce Storefront & Checkout (`10`)** | `shop_before_loop`, `shop_after_loop`, `product_before_summary`, `product_after_price`, `product_after_add_to_cart`, `product_after_summary`, `cart_before_items`, `cart_after_totals`, `checkout_before_submit`, `order_received_after` |
+
+### Isolation & Caching Guarantees
+- Active on **public** renders only (`enable_convention_slots = true`); disabled in Draft Preview, `/sitemaps/html*`, plugin routes (`/p/*`, `/api/p/*`), and Recovery Safe Mode (`--safe-mode`).
+- Deduplicated per render via `register_slot_once` (`args` is omitted / `undefined` in JS `filter:render/slot` listeners for bare convention slots).
+- Zero worker spawn overhead when no enabled extension subscribes to `filter:render/slot`.
+- Personalized routes (`/cart`, `/checkout`, `/order-received`, active cart/customer state) always bypass the guest page cache (`v0.7.0+`).
 
 ## Icon discovery and artwork (T13)
 
